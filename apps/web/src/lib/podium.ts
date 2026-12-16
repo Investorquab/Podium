@@ -14,6 +14,7 @@ import {
   sumAmounts,
   toStroops,
   usdcBalance,
+  waitForSequence,
 } from "@podium/core";
 import {
   checkOrderTransaction,
@@ -438,6 +439,7 @@ async function maybeFund(runId: string) {
   const payout = Keypair.fromSecret(decrypt((await payoutSecret(runId)) as string));
   merged.tx.sign(payout);
   const res = await submit(net, merged.tx);
+  if (res.ok) await waitForSequence(net, payout.publicKey(), merged.tx.sequence);
   if (!res.ok) {
     await d.query("update runs set status=$2 where id=$1", [
       runId,
@@ -662,17 +664,28 @@ export async function payLine(lineId: string) {
 
 async function payClaimable(line: Line, run: Run, org: Org, payout: Keypair) {
   const op = await ensureOperator();
-  const tx = buildClaimable(await horizon(net).loadAccount(payout.publicKey()), {
-    net,
-    operator: op.publicKey(),
-    treasury: org.treasury,
-    recipient: line.wallet as string,
-    amount: line.amount,
-    deadline: Math.floor(new Date(run.claim_deadline).getTime() / 1000),
-  });
-  tx.sign(payout, op);
-  const res = await submit(net, tx);
+  const build = async () => {
+    const t = buildClaimable(await horizon(net).loadAccount(payout.publicKey()), {
+      net,
+      operator: op.publicKey(),
+      treasury: org.treasury,
+      recipient: line.wallet as string,
+      amount: line.amount,
+      deadline: Math.floor(new Date(run.claim_deadline).getTime() / 1000),
+    });
+    t.sign(payout, op);
+    return t;
+  };
+  let tx = await build();
+  let res = await submit(net, tx);
+  // A stale sequence read is never applied on chain, so building again is safe.
+  for (let i = 0; i < 2 && !res.ok && res.codes.transaction === "tx_bad_seq"; i++) {
+    await waitForSequence(net, payout.publicKey(), tx.sequence);
+    tx = await build();
+    res = await submit(net, tx);
+  }
   if (!res.ok) throw new Error(`Claimable balance refused: ${res.message}`);
+  await waitForSequence(net, payout.publicKey(), tx.sequence);
   const cbId = tx.getClaimableBalanceId(1);
   await setLine(line.id, { status: "claimable", stellar_tx: res.hash, claimable_id: cbId });
   await log(org.id, "line.claimable", {
@@ -722,6 +735,7 @@ async function payBank(line: Line, run: Run, org: Org, payout: Keypair) {
   });
   const res = await submit(net, tx);
   if (!res.ok) throw new Error(`Payment to Gaian refused by the network: ${res.message}`);
+  await waitForSequence(net, payout.publicKey(), tx.sequence);
   await setLine(line.id, { status: "processing", stellar_tx: res.hash });
   const verified = await g.verifyOrder(order.orderId, res.hash);
   await setLine(line.id, { gaian_status: verified.statusLabel });
