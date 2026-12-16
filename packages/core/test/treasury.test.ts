@@ -34,6 +34,24 @@ describe("treasury rule", () => {
     ).toBe(false);
     expect(checkRule({ signers: [signers[0]!], threshold: 1 }).ok).toBe(false);
   });
+
+  it("names the signers in its messages and checks the key checksum", () => {
+    const dup = checkRule({
+      signers: [
+        { ...signers[0]!, role: "CEO" },
+        { ...signers[0]!, role: "Admin" },
+      ],
+      threshold: 2,
+    });
+    expect(dup.errors).toContain("CEO and Admin have the same key; each signer needs their own");
+    // Right shape, wrong checksum.
+    const bad = `${signers[1]!.publicKey.slice(0, 55)}${signers[1]!.publicKey.endsWith("A") ? "B" : "A"}`;
+    const r = checkRule({
+      signers: [signers[0]!, { publicKey: bad, weight: 1, role: "Finance" }],
+      threshold: 2,
+    });
+    expect(r.errors[0]).toMatch(/^Finance: that is not a Stellar public key/);
+  });
 });
 
 describe("treasury setup transaction", () => {

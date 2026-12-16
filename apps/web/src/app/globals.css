@@ -10,14 +10,14 @@
   --surface: #ffffff;
   --ink: #15171c;
   --muted: #5b606b;
-  --faint: #8a8f99;
+  --faint: #6a6f79;
   --rule: #e3e1da;
   --rule-strong: #cfccc3;
   --pen: #1f3fb8;
   --pen-soft: #e6ebfa;
   --paid: #1e7a46;
   --paid-soft: #e6f2ea;
-  --paying: #8a6a12;
+  --paying: #765a0c;
   --paying-soft: #f6efd9;
   --refused: #b3261e;
   --refused-soft: #f8e5e3;
@@ -65,7 +65,8 @@ h2 {
   font-size: 22px;
   line-height: 1.25;
 }
-h3 {
+h3,
+.h3 {
   font-size: 17px;
 }
 p {
@@ -520,4 +521,104 @@ table.ledger td {
   font-family: var(--mono);
   font-weight: 500;
   letter-spacing: -0.02em;
+}
+
+/* Editor rows: one grid for the header and every row, so columns line up. */
+.edit-row {
+  display: grid;
+  grid-template-columns: 2fr 1.3fr 1fr 60px;
+  gap: 12px;
+  align-items: center;
+}
+.signer-top {
+  display: grid;
+  grid-template-columns: 140px 1fr 96px;
+  gap: 12px;
+  align-items: center;
+}
+.signer-key {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+}
+.edit-row > *,
+.signer-top > *,
+.signer-key > * {
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .lines {
+    padding: 0 16px;
+  }
+  /* A payout line: who on top, amount and status underneath. */
+  .line {
+    grid-template-columns: 28px 1fr auto;
+    grid-template-areas:
+      "cc who who"
+      ". amt badge";
+    gap: 4px 10px;
+  }
+  .line > :nth-child(1) {
+    grid-area: cc;
+    align-self: start;
+  }
+  .line > :nth-child(2) {
+    grid-area: who;
+  }
+  .line > :nth-child(3) {
+    grid-area: amt;
+  }
+  .line > :nth-child(4) {
+    grid-area: badge;
+    justify-self: end;
+  }
+  .edit-head {
+    display: none;
+  }
+  .edit-row {
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .edit-row .edit-name {
+    grid-column: 1 / -1;
+  }
+  .edit-row .edit-remove {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .signer-top {
+    grid-template-columns: 1fr 96px;
+  }
+  .signer-top .signer-name {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .signer-key {
+    grid-template-columns: 1fr auto;
+  }
+  .signer-key > input {
+    grid-column: 1 / -1;
+  }
+  /* The ledger becomes a list of entries. */
+  table.ledger thead {
+    display: none;
+  }
+  table.ledger tr {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 14px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  table.ledger td {
+    padding: 0;
+    border: 0;
+  }
+  table.ledger td:nth-child(1),
+  table.ledger td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
 }

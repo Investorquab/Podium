@@ -153,6 +153,11 @@ export function NewTreasury() {
       </div>
       <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
         <legend style={{ fontWeight: 600, marginBottom: 8 }}>Signers</legend>
+        <div className="signer-top edit-head small muted" aria-hidden="true">
+          <span>Role</span>
+          <span>Name</span>
+          <span>Weight</span>
+        </div>
         {rows.map((r, i) => (
           <div
             key={r.id}
@@ -165,15 +170,16 @@ export function NewTreasury() {
               } as React.CSSProperties
             }
           >
-            <div className="row" style={{ flexWrap: "nowrap" }}>
+            <div className="signer-top">
               <input
                 aria-label="Role"
                 value={r.role}
                 onChange={(e) => set(i, { role: e.target.value })}
-                style={{ maxWidth: 140 }}
+                placeholder="Role"
               />
               <input
                 aria-label="Name"
+                className="signer-name"
                 value={r.name}
                 onChange={(e) => set(i, { name: e.target.value })}
                 placeholder="Name (shown on signatures)"
@@ -182,16 +188,15 @@ export function NewTreasury() {
                 aria-label="Weight"
                 value={r.weight}
                 onChange={(e) => set(i, { weight: Number(e.target.value) })}
-                style={{ maxWidth: 80 }}
               >
                 {[1, 2, 3].map((w) => (
                   <option key={w} value={w}>
-                    {w}
+                    {w === 1 ? "1 vote" : `${w} votes`}
                   </option>
                 ))}
               </select>
             </div>
-            <div className="row" style={{ flexWrap: "nowrap" }}>
+            <div className="signer-key">
               <input
                 aria-label={`${r.role} public key`}
                 className="mono"

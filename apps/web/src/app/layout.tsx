@@ -20,7 +20,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               Podium
             </Link>
             <nav className="nav" aria-label="Main">
-              <Link href="/demo">Demo</Link>
+              <Link href="/demo" prefetch={false}>
+                Demo
+              </Link>
               <Link href="/new">New treasury</Link>
             </nav>
             <span className="net-badge" title="Every transaction runs on Stellar testnet">

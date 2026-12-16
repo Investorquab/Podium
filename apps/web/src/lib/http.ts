@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { env } from "./env";
+import { issueText } from "./issues";
 import { UserError } from "./podium";
 
 export function json(data: unknown, status = 200) {
@@ -11,17 +12,10 @@ export function json(data: unknown, status = 200) {
 /** Turn known errors into clear answers; never leak internals. */
 export function fail(e: unknown) {
   if (e instanceof UserError) return json({ error: e.message }, e.status);
-  if (e instanceof ZodError)
-    return json(
-      { error: e.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ") },
-      400,
-    );
+  if (e instanceof ZodError) return json({ error: e.issues.map(issueText).join(" ") }, 400);
   if (e instanceof SyntaxError) return json({ error: "Invalid JSON" }, 400);
   console.error(e);
-  return json(
-    { error: "Something went wrong on our side. Nothing was paid twice; try again." },
-    500,
-  );
+  return json({ error: "Something went wrong on our side. Try again in a moment." }, 500);
 }
 
 /** Browser POSTs that act for an admin must come from our own pages. */

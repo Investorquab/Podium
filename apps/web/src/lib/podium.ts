@@ -612,7 +612,9 @@ export async function claimToWallet(token: string, address: string) {
   if (!claim) throw new UserError("Claim link not found", 404);
   assertOpen(claim);
   if (!StrKey.isValidEd25519PublicKey(address))
-    throw new UserError("That is not a Stellar address (G...)");
+    throw new UserError(
+      "That address does not check out. Copy it again from your wallet: it starts with G and has 56 characters.",
+    );
   const d = await db();
   const updated = await d.query(
     `update lines set status='wallet', wallet=$2, qr_string=null, country=null, bank_name=null, holder=null, account_hint=null, error=null, updated_at=now()

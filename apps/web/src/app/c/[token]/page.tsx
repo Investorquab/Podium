@@ -57,7 +57,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
 
       <div className="card card-pad stack">
         <div className="spread">
-          <h3>Your payout</h3>
+          <h2 className="h3">Your payout</h2>
           <LineBadge status={line.status} />
         </div>
         {line.bank_name ? (

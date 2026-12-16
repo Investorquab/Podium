@@ -81,8 +81,8 @@ export function ClaimForm({
 
   return (
     <div className="stack">
-      <div className="row" role="tablist" aria-label="Where to be paid">
-        {bankEnabled ? (
+      {bankEnabled ? (
+        <div className="row" role="tablist" aria-label="Where to be paid">
           <button
             type="button"
             role="tab"
@@ -92,17 +92,19 @@ export function ClaimForm({
           >
             My bank (QR)
           </button>
-        ) : null}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === "wallet"}
-          className={`btn btn-small ${mode === "wallet" ? "" : "btn-quiet"}`}
-          onClick={() => setMode("wallet")}
-        >
-          Stellar wallet
-        </button>
-      </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "wallet"}
+            className={`btn btn-small ${mode === "wallet" ? "" : "btn-quiet"}`}
+            onClick={() => setMode("wallet")}
+          >
+            Stellar wallet
+          </button>
+        </div>
+      ) : (
+        <h3>Stellar wallet</h3>
+      )}
       {current ? (
         <p className="small muted">You can still change your details until the payout is sent.</p>
       ) : null}

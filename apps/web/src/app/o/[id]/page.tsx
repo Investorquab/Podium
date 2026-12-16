@@ -76,11 +76,7 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
           ) : (
             <ul className="lines">
               {runs.map((r, i) => (
-                <li
-                  key={r.id}
-                  className="line"
-                  style={{ gridTemplateColumns: "34px 1fr auto auto" }}
-                >
+                <li key={r.id} className="line">
                   <span className="cc">#{r.number}</span>
                   <div className="who">
                     <Link href={`/r/${r.id}`} className="name">

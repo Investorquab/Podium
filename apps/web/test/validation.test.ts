@@ -57,3 +57,13 @@ describe("input validation before anything touches the chain", () => {
     await expect(P.claimToWallet("nope", k())).rejects.toThrow(/not found/);
   });
 });
+
+describe("validation messages read like sentences", () => {
+  it("names the line and field instead of the data path", async () => {
+    const { issueText } = await import("../src/lib/issues");
+    expect(issueText({ path: ["lines", 0, "amount"], message: "Amounts start at 1 USDC" })).toBe(
+      "Line 1, Amount: Amounts start at 1 USDC.",
+    );
+    expect(issueText({ path: [], message: "Invalid input" })).toBe("Invalid input.");
+  });
+});

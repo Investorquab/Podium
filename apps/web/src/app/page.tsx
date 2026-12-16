@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { RunSheet } from "@/components/RunSheet";
 import { db } from "@/lib/db";
+import { warmDemoRun } from "@/lib/demo";
 import { txUrl } from "@/lib/format";
 import {
   getApprovals,
@@ -13,6 +15,7 @@ import {
 } from "@/lib/podium";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 async function heroRun() {
   try {
@@ -79,6 +82,9 @@ const QUOTES = [
 ];
 
 export default async function Home() {
+  // Have a judge run ready before anyone clicks "Open the demo run".
+  if (process.env.DEMO_SIGNER_SECRETS)
+    after(() => warmDemoRun().catch((e) => console.error("could not prepare a demo run", e)));
   const [hero, p] = await Promise.all([heroRun(), proof()]);
   return (
     <>
@@ -209,15 +215,10 @@ export default async function Home() {
           >
             {[
               [p.runs, "runs approved and funded"],
-              [p.paid, "bank payouts completed"],
-              [p.claimable, "wallet claims created"],
+              ...(p.paid > 0 ? [[p.paid, "bank payouts completed"]] : []),
+              [p.claimable, "payouts held for a Stellar wallet"],
               ...(p.median !== null
-                ? [
-                    [
-                      `${Math.round(p.median)} s`,
-                      "median from the last signature to paid or claimable",
-                    ],
-                  ]
+                ? [[`${Math.round(p.median)} s`, "median from funding to each payout sent"]]
                 : []),
             ].map(([n, l]) => (
               <div key={String(l)} className="card card-pad">
@@ -271,7 +272,7 @@ export default async function Home() {
 
       <section className="wrap" style={{ padding: "40px 24px 0" }}>
         <div className="card card-pad spread">
-          <h2>See a run released in under a minute.</h2>
+          <h2>Sign a run on testnet and watch it pay out.</h2>
           <Link className="btn" href="/demo" prefetch={false}>
             Open the demo run
           </Link>

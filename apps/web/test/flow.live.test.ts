@@ -55,7 +55,7 @@ describe("Podium end to end on testnet", () => {
     expect(preview).toMatchObject({ country: "VN", holder: "NGUYEN VAN A" });
     await P.confirmQr(linh!, VIETQR);
     await P.claimToWallet(tomas!, chilean!.publicKey());
-    await expect(P.claimToWallet(tomas!, "GNOTANADDRESS")).rejects.toThrow(/Stellar address/);
+    await expect(P.claimToWallet(tomas!, "GNOTANADDRESS")).rejects.toThrow(/does not check out/);
 
     // Approvals: a stranger does not count, one signer is not enough.
     const xdr = r0!.fund_xdr;

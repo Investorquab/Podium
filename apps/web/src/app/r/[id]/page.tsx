@@ -13,6 +13,7 @@ import { isAdmin } from "@/lib/auth";
 import { demoJudgeClaim } from "@/lib/demo";
 import { env } from "@/lib/env";
 import { accountUrl, short, time, txUrl, usd } from "@/lib/format";
+import { gaian } from "@/lib/gaian";
 import { claimLinks, getApprovals, getLines, getOrg, getRun, getSigners } from "@/lib/podium";
 import { net } from "@/lib/stellar";
 
@@ -73,8 +74,10 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       </div>
       {org.is_demo ? (
         <p className="warn" style={{ marginBottom: 20 }}>
-          Demo organisation on Stellar testnet. Bank deposits are simulated by Gaian&apos;s sandbox;
-          every Stellar transaction below is real and linked.
+          Demo organisation on Stellar testnet.{" "}
+          {gaian() !== null
+            ? "Bank deposits are simulated by Gaian's sandbox; every Stellar transaction below is real and linked."
+            : "Every Stellar transaction below is real and linked. Bank payouts are off on this server, so each person is paid as a claimable balance to a Stellar wallet."}
         </p>
       ) : null}
       <div className="grid-2">
@@ -87,6 +90,20 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           threshold={org.threshold}
         />
         <aside className="stack">
+          {org.is_demo && run.status === "awaiting" ? (
+            <div className="card card-pad stack" style={{ "--gap": "12px" } as React.CSSProperties}>
+              <h3>Judges: sign as approver 2</h3>
+              <p className="small muted">
+                The CEO has signed. Add the admin&apos;s signature with the demo key held by this
+                testnet demo, and watch the payout account get funded and the payouts go out.
+              </p>
+              <ActionButton
+                url={`/api/demo/sign/${run.id}`}
+                label="Sign as approver 2"
+                busyLabel="Signing and releasing…"
+              />
+            </div>
+          ) : null}
           {run.status === "awaiting" ? (
             <div className="card card-pad">
               <SignPanel
@@ -98,26 +115,12 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               />
             </div>
           ) : null}
-          {org.is_demo && run.status === "awaiting" ? (
-            <div className="card card-pad stack" style={{ "--gap": "12px" } as React.CSSProperties}>
-              <h3>Judges: sign as approver 2</h3>
-              <p className="small muted">
-                The CEO has signed. Add the admin&apos;s signature with the demo key held by this
-                testnet demo, and watch the payout account get funded and the bank payouts go out.
-              </p>
-              <ActionButton
-                url={`/api/demo/sign/${run.id}`}
-                label="Sign as approver 2"
-                busyLabel="Signing and releasing…"
-              />
-            </div>
-          ) : null}
           {judgeClaim && (run.status === "awaiting" || run.status === "funded") ? (
             <div className="card card-pad stack" style={{ "--gap": "10px" } as React.CSSProperties}>
               <h3>Try the recipient&apos;s side</h3>
               <p className="small muted">
-                The last line is yours. Open its claim link (best on a phone) and add a bank QR or a
-                Stellar wallet.
+                The last line is yours. Open its claim link (best on a phone) and add{" "}
+                {gaian() !== null ? "a bank QR or a Stellar wallet" : "a Stellar wallet address"}.
               </p>
               <Link href={`/c/${judgeClaim}`}>Open your claim link</Link>
             </div>

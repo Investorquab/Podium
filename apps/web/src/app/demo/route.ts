@@ -6,6 +6,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(req: Request) {
+  // Opening a run costs testnet transactions: never do it for a link prefetch.
+  if (req.headers.get("next-router-prefetch") || req.headers.get("purpose") === "prefetch")
+    return new NextResponse(null, { status: 204 });
   if (limited(`demo:${clientKey(req)}`, 6, 60_000))
     return new NextResponse("Too many demo runs; wait a minute.", { status: 429 });
   try {

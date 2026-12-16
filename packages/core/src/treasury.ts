@@ -1,4 +1,10 @@
-import { Asset, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
+import {
+  Asset,
+  Operation,
+  StrKey,
+  type Transaction,
+  TransactionBuilder,
+} from "@stellar/stellar-sdk";
 import type { PodiumNetwork, SourceAccount } from "./network";
 
 export interface Signer {
@@ -25,13 +31,16 @@ const G_KEY = /^G[A-Z2-7]{55}$/;
 
 export function checkRule(rule: TreasuryRule): RuleCheck {
   const errors: string[] = [];
-  const keys = new Set<string>();
-  for (const s of rule.signers) {
-    if (!G_KEY.test(s.publicKey)) errors.push(`Not a Stellar public key: ${s.publicKey}`);
-    if (keys.has(s.publicKey)) errors.push(`Signer listed twice: ${s.publicKey}`);
-    keys.add(s.publicKey);
+  const seen = new Map<string, string>();
+  for (const [i, s] of rule.signers.entries()) {
+    const who = s.role?.trim() || `Signer ${i + 1}`;
+    if (!G_KEY.test(s.publicKey) || !StrKey.isValidEd25519PublicKey(s.publicKey))
+      errors.push(`${who}: that is not a Stellar public key (G..., 56 characters)`);
+    const first = seen.get(s.publicKey);
+    if (first) errors.push(`${first} and ${who} have the same key; each signer needs their own`);
+    else seen.set(s.publicKey, who);
     if (!Number.isInteger(s.weight) || s.weight < 1 || s.weight > 255)
-      errors.push(`Weight must be 1-255: ${s.publicKey}`);
+      errors.push(`${who}: weight must be 1-255`);
   }
   if (rule.signers.length < 2) errors.push("A treasury needs at least two signers");
   if (rule.signers.length > 20) errors.push("Stellar allows at most 20 signers");

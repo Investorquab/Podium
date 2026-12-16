@@ -96,40 +96,38 @@ export function RunEditor({ orgId }: { orgId: string }) {
           />
         </div>
         <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
-          <div className="row small muted" style={{ flexWrap: "nowrap" }}>
-            <span style={{ flex: 2 }}>Person</span>
-            <span style={{ flex: 1.3 }}>Team (optional)</span>
-            <span style={{ flex: 1 }}>USDC</span>
-            <span style={{ width: 60 }} />
+          <div className="edit-row edit-head small muted" aria-hidden="true">
+            <span>Person</span>
+            <span>Team (optional)</span>
+            <span>USDC</span>
+            <span />
           </div>
           {lines.map((l, i) => (
-            <div key={l.id} className="row" style={{ flexWrap: "nowrap" }}>
+            <div key={l.id} className="edit-row">
               <input
                 aria-label="Name"
-                style={{ flex: 2 }}
+                className="edit-name"
                 value={l.name}
                 onChange={(e) => set(i, { name: e.target.value })}
                 placeholder="Full name"
               />
               <input
                 aria-label="Team"
-                style={{ flex: 1.3 }}
                 value={l.team}
                 onChange={(e) => set(i, { team: e.target.value })}
+                placeholder="Team (optional)"
               />
               <input
                 aria-label="Amount in USDC"
                 className="mono"
-                style={{ flex: 1 }}
                 value={l.amount}
                 onChange={(e) => set(i, { amount: e.target.value.trim() })}
                 inputMode="decimal"
-                placeholder="0.00"
+                placeholder="USDC"
               />
               <button
                 type="button"
-                className="link-btn small"
-                style={{ width: 60 }}
+                className="link-btn small edit-remove"
                 onClick={() => setLines(lines.length > 1 ? lines.filter((_, j) => j !== i) : lines)}
               >
                 Remove
