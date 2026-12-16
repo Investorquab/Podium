@@ -6,6 +6,7 @@ import { LineBadge } from "@/components/Status";
 import { countryName, fiat, short, time, txUrl, usd } from "@/lib/format";
 import { gaian } from "@/lib/gaian";
 import { getClaim } from "@/lib/podium";
+import { net } from "@/lib/stellar";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -30,7 +31,21 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
           {org.name} · {run.title}
         </p>
         <h1>
-          {line.name}, you have <span className="claim-amount">{usd(line.amount)}</span> USDC coming
+          {line.name},{" "}
+          {line.status === "paid" ? (
+            <>
+              your <span className="claim-amount">{usd(line.amount)}</span> USDC was paid
+            </>
+          ) : line.status === "claimable" ? (
+            <>
+              <span className="claim-amount">{usd(line.amount)}</span> USDC is waiting for you on
+              Stellar
+            </>
+          ) : (
+            <>
+              you have <span className="claim-amount">{usd(line.amount)}</span> USDC coming
+            </>
+          )}
         </h1>
         {editable ? (
           <p className="muted">
@@ -91,6 +106,26 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
             </a>
           </p>
         ) : null}
+        {line.status === "claimable" && line.claimable_id ? (
+          <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
+            <div className="divider" style={{ margin: "4px 0" }} />
+            <h3>How to collect it</h3>
+            <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>
+              <li>
+                In your wallet, add the USDC asset (issuer{" "}
+                <span className="mono">{short(net.usdc.getIssuer(), 6)}</span>) if it is not there
+                yet. Stellar only delivers USDC to an account that holds it.
+              </li>
+              <li>
+                Claim the pending balance. Wallets that list claimable balances show it; any Stellar
+                tool that builds a &quot;claim claimable balance&quot; operation works with this ID:
+              </li>
+            </ol>
+            <code className="mono small" style={{ overflowWrap: "anywhere" }}>
+              {line.claimable_id}
+            </code>
+          </div>
+        ) : null}
         {editable ? (
           <>
             <div className="divider" />
@@ -102,9 +137,11 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
           </>
         ) : null}
       </div>
-      <p className="small faint" style={{ marginTop: 16 }}>
-        Keep this link private: anyone with it can choose where this payout goes until it is paid.
-      </p>
+      {editable ? (
+        <p className="small faint" style={{ marginTop: 16 }}>
+          Keep this link private: anyone with it can choose where this payout goes until it is paid.
+        </p>
+      ) : null}
     </div>
   );
 }

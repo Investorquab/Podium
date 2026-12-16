@@ -35,9 +35,23 @@ export function NewTreasury() {
   const set = (i: number, patch: Partial<Row>) =>
     setRows(rows.map((r, j) => (i === j ? { ...r, ...patch } : r)));
   const total = rows.reduce((a, r) => a + r.weight, 0);
-  const rule = { signers: rows.map((r) => ({ publicKey: r.key, weight: r.weight })), threshold };
+  const rule = {
+    signers: rows.map((r) => ({ publicKey: r.key, weight: r.weight, role: r.role })),
+    threshold,
+  };
   const check = checkRule(rule);
   const keysOk = rows.every((r) => StrKey.isValidEd25519PublicKey(r.key));
+  // Say what is missing instead of leaving a greyed-out button.
+  const missing: string[] = [];
+  if (name.trim().length < 2) missing.push("Name the organisation.");
+  for (const [i, r] of rows.entries()) {
+    const who = r.role.trim() || `Signer ${i + 1}`;
+    if (!r.key) missing.push(`${who}: paste their wallet's public key, or use From Freighter.`);
+    else if (!StrKey.isValidEd25519PublicKey(r.key))
+      missing.push(
+        `${who}: that key does not check out (G…, 56 characters; you have ${r.key.length}).`,
+      );
+  }
 
   async function fillFromFreighter(i: number) {
     setErr(null);
@@ -260,7 +274,14 @@ export function NewTreasury() {
         Testnet only: the test USDC is bought on the Stellar DEX with the account&apos;s free test
         XLM.
       </p>
-      {keysOk && !check.ok ? <p className="error">{check.errors.join("; ")}</p> : null}
+      {keysOk && !check.ok ? <p className="error">{check.errors.join(". ")}.</p> : null}
+      {!step && missing.length ? (
+        <ul className="field-help" style={{ margin: 0, paddingLeft: 18 }}>
+          {missing.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      ) : null}
       {step ? <p className="notice">{step}</p> : null}
       {err ? (
         <p className="error" role="alert">

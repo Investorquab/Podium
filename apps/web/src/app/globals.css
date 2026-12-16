@@ -622,3 +622,7 @@ table.ledger td {
     grid-column: 1 / -1;
   }
 }
+
+.sig-count {
+  padding: 0 24px 18px;
+}

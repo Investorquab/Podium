@@ -25,8 +25,8 @@ function describe(e: LedgerEvent): string {
       return "Funding refused by the network";
     case "line.confirmed":
       return d.via === "bank"
-        ? `Recipient confirmed a bank account (${d.bank}, ${d.country})`
-        : "Recipient chose a Stellar wallet";
+        ? `confirmed a bank account (${d.bank}, ${d.country})`
+        : "chose a Stellar wallet";
     case "line.sent":
       return `${d.usdc} USDC sent to Gaian for ${d.fiat} ${d.currency} (rate ${d.rate}, fee ${d.fee} USD), order ${d.orderId}`;
     case "line.paid":
@@ -78,9 +78,12 @@ export default async function LedgerPage({ params }: { params: Promise<{ id: str
                 <td className="small muted" style={{ whiteSpace: "nowrap" }}>
                   {time(e.created_at)}
                 </td>
-                <td>{describe(e)}</td>
-                <td className="small">
-                  {e.run_id ? <Link href={`/r/${e.run_id}`}>open</Link> : ""}
+                <td>
+                  {e.line_name ? <strong>{e.line_name}: </strong> : null}
+                  {describe(e)}
+                </td>
+                <td className="small" style={{ whiteSpace: "nowrap" }}>
+                  {e.run_id ? <Link href={`/r/${e.run_id}`}>Run {e.run_number ?? ""}</Link> : ""}
                 </td>
                 <td className="small">
                   {e.tx_hash ? (

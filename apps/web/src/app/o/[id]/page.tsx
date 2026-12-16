@@ -83,11 +83,11 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
                       {r.title}
                     </Link>
                     <div className="sub">
-                      {weights[i]} of {org.threshold} signatures · {time(r.created_at)}
+                      {weights[i]} signed, {org.threshold} needed · {time(r.created_at)}
                     </div>
                   </div>
                   <span className="amt">{usd(r.total)} USDC</span>
-                  <RunBadge status={r.status} />
+                  <RunBadge status={r.status} sent={r.sent} lines={r.lines} />
                 </li>
               ))}
             </ul>
@@ -104,7 +104,9 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
                 {short(org.treasury, 6)}
               </a>{" "}
               · {org.threshold} of {signers.reduce((a, s) => a + s.weight, 0)} to pay ·{" "}
-              {chain.masterWeight === 0 ? "setup key off" : "setup key still on"}
+              {chain.masterWeight === 0
+                ? "the account's own key is switched off"
+                : "the account's own key is still on"}
             </p>
             <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
               {signers.map((s) => (

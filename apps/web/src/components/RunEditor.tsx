@@ -15,7 +15,7 @@ interface L {
 let nextId = 1;
 const blank = (): L => ({ id: nextId++, name: "", team: "", amount: "" });
 
-export function RunEditor({ orgId }: { orgId: string }) {
+export function RunEditor({ orgId, balance }: { orgId: string; balance: string }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [lines, setLines] = useState<L[]>(() => [blank()]);
@@ -214,6 +214,19 @@ export function RunEditor({ orgId }: { orgId: string }) {
           </select>
         </div>
       </div>
+      {valid.length && Number(total) > Number(balance) ? (
+        <p className="notice">
+          The treasury holds {balance} USDC and this run needs {total}. Signers can still approve,
+          but the network will refuse the funding until the treasury is topped up.
+        </p>
+      ) : null}
+      {!busy && (title.trim().length < 2 || !valid.length) ? (
+        <p className="field-help">
+          {title.trim().length < 2
+            ? "Give the run a title."
+            : "Add at least one person with a name and an amount."}
+        </p>
+      ) : null}
       {err ? (
         <p className="error" role="alert">
           {err}

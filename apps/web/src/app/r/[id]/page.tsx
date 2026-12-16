@@ -8,7 +8,7 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { CopyLinks } from "@/components/CopyLinks";
 import { RunSheet } from "@/components/RunSheet";
 import { SignPanel } from "@/components/SignPanel";
-import { RunBadge } from "@/components/Status";
+import { RunBadge, SENT } from "@/components/Status";
 import { isAdmin } from "@/lib/auth";
 import { demoJudgeClaim } from "@/lib/demo";
 import { env } from "@/lib/env";
@@ -70,7 +70,11 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           </p>
           <h1>{run.title}</h1>
         </div>
-        <RunBadge status={run.status} />
+        <RunBadge
+          status={run.status}
+          sent={lines.filter((l) => SENT.includes(l.status)).length}
+          lines={lines.length}
+        />
       </div>
       {org.is_demo ? (
         <p className="warn" style={{ marginBottom: 20 }}>
@@ -100,8 +104,18 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               <ActionButton
                 url={`/api/demo/sign/${run.id}`}
                 label="Sign as approver 2"
-                busyLabel="Signing and releasing…"
+                busyLabel="Signing and funding…"
               />
+            </div>
+          ) : null}
+          {org.is_demo && run.status === "funded" ? (
+            <div className="card card-pad stack" style={{ "--gap": "10px" } as React.CSSProperties}>
+              <h3>Approved: two of three signed</h3>
+              <p className="small muted">
+                The network accepted one payment of {usd(run.total)} USDC from the treasury into
+                this run&apos;s payout account, then Podium paid each confirmed line from it. The
+                funding and every payout link to Stellar Expert below.
+              </p>
             </div>
           ) : null}
           {run.status === "awaiting" ? (
@@ -171,11 +185,20 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   </dd>
                 </>
               ) : null}
-              <dt>Approval ends</dt>
-              <dd className="small">{time(run.expires_at)}</dd>
+              {run.status === "awaiting" ? (
+                <>
+                  <dt>Approval ends</dt>
+                  <dd className="small">{time(run.expires_at)}</dd>
+                </>
+              ) : null}
               <dt>Claims until</dt>
               <dd className="small">{time(run.claim_deadline)}</dd>
             </dl>
+            <p className="small muted" style={{ marginTop: 12 }}>
+              The payout account is opened for this run only. The signers fund it with the approved
+              total in one payment, Podium pays each person from it, and it is merged away when the
+              run closes.
+            </p>
             <PaymentLinks lines={lines} />
           </div>
           {admin ? (

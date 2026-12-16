@@ -117,6 +117,8 @@ export interface LedgerEvent {
   detail: Record<string, unknown>;
   tx_hash: string | null;
   created_at: string;
+  run_number?: number | null;
+  line_name?: string | null;
 }
 
 async function log(
@@ -321,11 +323,15 @@ export async function createRun(orgId: string, raw: unknown) {
   return { id };
 }
 
-export async function listRuns(orgId: string): Promise<Run[]> {
+export async function listRuns(orgId: string): Promise<(Run & { lines: number; sent: number })[]> {
   await expireRuns();
-  return (await db()).query<Run>("select * from runs where org_id=$1 order by number desc", [
-    orgId,
-  ]);
+  return (await db()).query(
+    `select r.*,
+       (select count(*) from lines l where l.run_id=r.id)::int as lines,
+       (select count(*) from lines l where l.run_id=r.id and l.status in ('paid','claimable'))::int as sent
+     from runs r where r.org_id=$1 order by r.number desc`,
+    [orgId],
+  );
 }
 
 export async function getRun(id: string): Promise<Run | null> {
@@ -882,7 +888,12 @@ export async function closeRun(runId: string) {
 
 export async function ledger(orgId: string, limit = 200): Promise<LedgerEvent[]> {
   return (await db()).query<LedgerEvent>(
-    "select id, run_id, line_id, kind, detail, tx_hash, created_at from events where org_id=$1 order by id desc limit $2",
+    `select e.id, e.run_id, e.line_id, e.kind, e.detail, e.tx_hash, e.created_at,
+            r.number as run_number, l.name as line_name
+       from events e
+       left join runs r on r.id = e.run_id
+       left join lines l on l.id = e.line_id
+      where e.org_id=$1 order by e.id desc limit $2`,
     [orgId, limit],
   );
 }

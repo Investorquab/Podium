@@ -178,13 +178,12 @@ async function prepareRun(
   const bank = gaian() !== null && !!org.gaian_user_id;
   const { id } = await createRun(org.id, { title, approvalHours: 24, claimDays: 30, lines });
   const links = await claimLinks(id);
-  const recipient = Keypair.random().publicKey();
   const qrs = [SANDBOX_QR.VN, SANDBOX_QR.BR, SANDBOX_QR.VN];
   const fill = links.slice(0, links.length - leaveOpen);
   for (const [i, l] of fill.entries()) {
     const isWalletLine = i === fill.length - 1;
     if (bank && !isWalletLine) await confirmQr(l.token, qrs[i % qrs.length] as string);
-    else await claimToWallet(l.token, recipient);
+    else await claimToWallet(l.token, Keypair.random().publicKey()); // each person their own wallet
   }
   await signAs(id, 0);
   return id;

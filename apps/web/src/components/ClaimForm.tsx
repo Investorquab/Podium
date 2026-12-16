@@ -200,11 +200,16 @@ export function ClaimForm({
           <button
             type="button"
             className="btn"
-            disabled={busy || wallet.length !== 56}
+            disabled={busy || wallet.length !== 56 || !wallet.startsWith("G")}
             onClick={() => act(`/api/claim/${token}/wallet`, { address: wallet })}
           >
-            Use this wallet
+            {busy ? "Saving…" : "Use this wallet"}
           </button>
+          {wallet && (wallet.length !== 56 || !wallet.startsWith("G")) ? (
+            <p className="field-help">
+              A Stellar address starts with G and has 56 characters; this one has {wallet.length}.
+            </p>
+          ) : null}
         </div>
       )}
       {err ? (
