@@ -32,6 +32,8 @@ export interface GaianConfig {
   /** Clock override for tests (unix seconds). */
   now?: () => number;
   timeoutMs?: number;
+  /** Treat this gateway as a sandbox (tests); by default, a URL containing "sandbox". */
+  sandbox?: boolean;
 }
 
 export const GAIAN_SANDBOX_URL = "https://sandbox.gaian.network";
@@ -44,7 +46,7 @@ export class GaianClient {
   }
 
   get isSandbox() {
-    return this.cfg.baseUrl.includes("sandbox");
+    return this.cfg.sandbox ?? this.cfg.baseUrl.includes("sandbox");
   }
 
   async request<T>(

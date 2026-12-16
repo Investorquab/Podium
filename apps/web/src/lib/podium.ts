@@ -386,10 +386,11 @@ export async function addApproval(runId: string, signedXdr: string) {
     throw new UserError("No valid signature from a treasury signer");
   const d = await db();
   for (const key of merged.check.signedBy) {
-    await d.query(
-      "insert into approvals (run_id, signer, signed_xdr) values ($1,$2,$3) on conflict (run_id, signer) do nothing",
+    const added = await d.query(
+      "insert into approvals (run_id, signer, signed_xdr) values ($1,$2,$3) on conflict (run_id, signer) do nothing returning signer",
       [runId, key, signedXdr],
     );
+    if (!added.length) continue;
     await log(org.id, "run.signed", {
       runId,
       detail: { signer: key, role: signers.find((s) => s.publicKey === key)?.role },
@@ -531,6 +532,24 @@ export async function previewQr(token: string, qrString: string) {
       throw new UserError(
         `Bank payouts to ${info.country} are not available; claim with a Stellar wallet instead`,
       );
+    // A QR with a fixed amount must fit this line: say so now, not after funding.
+    if (info.amount && claim.org.gaian_user_id) {
+      const q = await g
+        .quote({
+          qrString: qr,
+          amount: info.amount,
+          userId: claim.org.gaian_user_id,
+          fromAddress: claim.run.payout_public,
+          country: info.country,
+        })
+        .catch(() => null); // the payout re-quotes and checks again
+      if (q && toStroops(q.settlementAmount) > toStroops(claim.line.amount)) {
+        const asked = [info.amount, info.currency].filter(Boolean).join(" ");
+        throw new UserError(
+          `This QR asks for ${asked} (about ${usdText(q.settlementAmount)} USDC), more than your ${usdText(claim.line.amount)} USDC. Use a QR without a fixed amount, or ask the organiser.`,
+        );
+      }
+    }
     return {
       country: info.country,
       provider: info.qrProvider,
@@ -548,6 +567,10 @@ export async function previewQr(token: string, qrString: string) {
       );
     throw e;
   }
+}
+
+function usdText(amount: string) {
+  return Number(amount).toFixed(2);
 }
 
 function maskAccount(acc: string) {

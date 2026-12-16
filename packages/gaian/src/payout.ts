@@ -94,7 +94,9 @@ export async function quoteForBudget(client: GaianClient, input: BudgetQuoteInpu
   if (input.qrAmount) {
     const q = await ask(input.qrAmount);
     if (stroops(q.settlementAmount) > budget)
-      throw new Error(`QR asks ${q.settlementAmount} USDC, more than the line's ${input.budget}`);
+      throw new Error(
+        `QR asks ${Number(q.settlementAmount).toFixed(2)} USDC, more than the line's ${input.budget}`,
+      );
     return q;
   }
   const probe = await ask(100_000);

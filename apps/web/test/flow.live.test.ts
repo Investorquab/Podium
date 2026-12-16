@@ -3,81 +3,25 @@
  * testnet, with a local Gaian stand-in that builds real testnet
  * transactions. Run with `pnpm --filter @podium/web test:live`.
  */
-import { randomBytes } from "node:crypto";
-import { buildTreasurySetup, friendbot, horizon, submit, TESTNET, usdcBalance } from "@podium/core";
-import { GaianClient } from "@podium/gaian";
-import { Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { usdcBalance } from "@podium/core";
+import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  FAKE_KEY,
-  FAKE_SECRET,
-  type FakeGaian,
-  startFakeGaian,
-  VIETQR,
-} from "../../../packages/gaian/test/fake-gaian";
+import { type FakeGaian, VIETQR } from "../../../packages/gaian/test/fake-gaian";
+import { makeTreasury, net, sign, startApp } from "./live-setup";
 
-const net = TESTNET;
 const log = (...a: unknown[]) => console.log("[flow]", ...a);
 let fake: FakeGaian;
-let P: typeof import("../src/lib/podium");
+let P: Awaited<ReturnType<typeof startApp>>["P"];
 
 beforeAll(async () => {
-  const deposit = Keypair.random();
-  await friendbot(deposit.publicKey());
-  const t = new TransactionBuilder(await horizon(net).loadAccount(deposit.publicKey()), {
-    fee: "1000",
-    networkPassphrase: net.passphrase,
-  })
-    .addOperation(Operation.changeTrust({ asset: net.usdc }))
-    .setTimeout(60)
-    .build();
-  t.sign(deposit);
-  expect((await submit(net, t)).ok).toBe(true);
-  fake = await startFakeGaian({
-    passphrase: net.passphrase,
-    usdc: net.usdc,
-    deposit: deposit.publicKey(),
-    loadSequence: async (a) => (await horizon(net).loadAccount(a)).sequenceNumber(),
-  });
-  Object.assign(process.env, {
-    PGLITE_DIR: "memory://",
-    OPERATOR_SECRET: Keypair.random().secret(),
-    KEY_ENCRYPTION_SECRET: randomBytes(32).toString("hex"),
-    GAIAN_BASE_URL: fake.url,
-    GAIAN_API_KEY: FAKE_KEY,
-    GAIAN_API_SECRET: FAKE_SECRET,
-  });
-  const g = await import("../src/lib/gaian");
-  g.setGaian(new GaianClient({ baseUrl: fake.url, apiKey: FAKE_KEY, secret: FAKE_SECRET }));
-  P = await import("../src/lib/podium");
+  ({ fake, P } = await startApp());
 });
 afterAll(() => fake?.close());
 
-const sign = (xdr: string, kp: Keypair) => {
-  const t = TransactionBuilder.fromXDR(xdr, net.passphrase);
-  t.sign(kp);
-  return t.toXDR();
-};
-
 describe("Podium end to end on testnet", () => {
   it("treasury, run, approvals, bank and wallet payouts, close", async () => {
-    const [treasury, ceo, admin, fin, stranger, chilean] = Array.from({ length: 6 }, () =>
-      Keypair.random(),
-    ) as Keypair[];
-    await friendbot(treasury!.publicKey());
-    const signers = [
-      { publicKey: ceo!.publicKey(), weight: 1, role: "CEO" },
-      { publicKey: admin!.publicKey(), weight: 1, role: "Admin" },
-      { publicKey: fin!.publicKey(), weight: 1, role: "Finance" },
-    ];
-    const setup = buildTreasurySetup(await horizon(net).loadAccount(treasury!.publicKey()), {
-      rule: { signers, threshold: 2 },
-      net,
-      buyTestUsdc: "60",
-    });
-    setup.sign(treasury!);
-    expect((await submit(net, setup)).ok).toBe(true);
-
+    const { treasury, ceo, admin, fin, signers } = await makeTreasury("60");
+    const [stranger, chilean] = [Keypair.random(), Keypair.random()];
     await expect(
       P.createOrg({ name: "Wrong", treasury: treasury!.publicKey(), threshold: 3, signers }),
     ).rejects.toThrow(/threshold/);
