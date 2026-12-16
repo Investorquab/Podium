@@ -16,10 +16,10 @@ import {
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { GAIAN_SANDBOX_URL, GaianClient } from "../src/client.js";
-import { checkOrderTransaction, quoteForBudget } from "../src/payout.js";
-import { isTerminal } from "../src/types.js";
-import { VIETQR } from "./fake-gaian.js";
+import { GAIAN_SANDBOX_URL, GaianClient } from "../src/client";
+import { checkOrderTransaction, quoteForBudget } from "../src/payout";
+import { isTerminal } from "../src/types";
+import { VIETQR } from "./fake-gaian";
 
 function loadEnv() {
   const f = join(homedir(), ".podium", "gaian.env");

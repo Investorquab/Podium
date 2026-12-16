@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { TESTNET } from "../src/network.js";
-import { buildClaimable, buildCloseRun, buildFundRun, buildOpenRun } from "../src/run.js";
-import { account, keys } from "./helpers.js";
+import { TESTNET } from "../src/network";
+import { buildClaimable, buildCloseRun, buildFundRun, buildOpenRun } from "../src/run";
+import { account, keys } from "./helpers";
 
 const [op, treasury, payout, recipient] = keys(4) as ReturnType<typeof keys>;
 const now = () => Math.floor(Date.now() / 1000);

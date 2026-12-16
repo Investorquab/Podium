@@ -19,7 +19,7 @@ function signerFor(
   });
 }
 
-import type { Signer } from "./treasury.js";
+import type { Signer } from "./treasury";
 
 export interface SignatureCheck {
   /** Signers whose valid signature is on the envelope. */

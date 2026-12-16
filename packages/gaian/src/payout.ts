@@ -1,6 +1,6 @@
 import { type Asset, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
-import type { GaianClient } from "./client.js";
-import type { Quote } from "./types.js";
+import type { GaianClient } from "./client";
+import type { Quote } from "./types";
 
 const SCALE = 10_000_000n;
 function stroops(v: string): bigint {

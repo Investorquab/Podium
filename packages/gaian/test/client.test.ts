@@ -1,8 +1,8 @@
 import { Asset, Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { GaianClient, GaianError } from "../src/client.js";
-import { checkOrderTransaction, quoteForBudget } from "../src/payout.js";
-import { canonicalBody, requestSignature, verifyWebhook } from "../src/sign.js";
+import { GaianClient, GaianError } from "../src/client";
+import { checkOrderTransaction, quoteForBudget } from "../src/payout";
+import { canonicalBody, requestSignature, verifyWebhook } from "../src/sign";
 import {
   DEPOSIT,
   FAKE_KEY,
@@ -11,7 +11,7 @@ import {
   PIX,
   startFakeGaian,
   VIETQR,
-} from "./fake-gaian.js";
+} from "./fake-gaian";
 
 const usdc = new Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
 const P = Networks.TESTNET;

@@ -5,11 +5,11 @@
  */
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { friendbot, horizon, submit, usdcBalance } from "../src/horizon.js";
-import { TESTNET } from "../src/network.js";
-import { buildClaimable, buildCloseRun, buildFundRun, buildOpenRun } from "../src/run.js";
-import { mergeApprovals } from "../src/signatures.js";
-import { buildTreasurySetup } from "../src/treasury.js";
+import { friendbot, horizon, submit, usdcBalance } from "../src/horizon";
+import { TESTNET } from "../src/network";
+import { buildClaimable, buildCloseRun, buildFundRun, buildOpenRun } from "../src/run";
+import { mergeApprovals } from "../src/signatures";
+import { buildTreasurySetup } from "../src/treasury";
 
 const net = TESTNET;
 const P = net.passphrase;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromStroops, isAmount, splitAmount, sumAmounts, toStroops } from "../src/money.js";
+import { fromStroops, isAmount, splitAmount, sumAmounts, toStroops } from "../src/money";
 
 describe("money", () => {
   it("round-trips amounts with 7 decimals", () => {

@@ -5,8 +5,8 @@ import {
   type Transaction,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
-import { isAmount, toStroops } from "./money.js";
-import type { PodiumNetwork, SourceAccount } from "./network.js";
+import { isAmount, toStroops } from "./money";
+import type { PodiumNetwork, SourceAccount } from "./network";
 
 /**
  * A payout run moves money in three steps:

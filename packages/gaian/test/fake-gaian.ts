@@ -6,7 +6,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Account, type Asset, Memo, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { canonicalBody, requestSignature } from "../src/sign.js";
+import { canonicalBody, requestSignature } from "../src/sign";
 
 export const FAKE_KEY = "gaian_pub_test";
 export const FAKE_SECRET = "gaian_secret_test";
@@ -33,7 +33,12 @@ export interface FakeGaian {
 export async function startFakeGaian(opts: {
   passphrase: string;
   usdc: Asset;
+  /** Deposit account; a real testnet account with a USDC trustline for live tests. */
+  deposit?: string;
+  /** Load the payer's real sequence number (live tests); defaults to "1". */
+  loadSequence?: (address: string) => Promise<string>;
 }): Promise<FakeGaian> {
+  const deposit = opts.deposit ?? DEPOSIT;
   const calls: FakeGaian["calls"] = [];
   const quotes = new Map<string, { amount: string; from: string; country: string; fiat: number }>();
   const orders = new Map<
@@ -46,7 +51,7 @@ export async function startFakeGaian(opts: {
     req.on("data", (c) => {
       raw += c;
     });
-    req.on("end", () => {
+    req.on("end", async () => {
       const url = new URL(req.url ?? "/", "http://x");
       const send = (code: number, body: unknown) => {
         res.writeHead(code, { "content-type": "application/json" });
@@ -153,14 +158,15 @@ export async function startFakeGaian(opts: {
         const orderId = `ord_${++n}`;
         const memo = orderId.replace("ord_", "m");
         const expires = Math.floor(Date.now() / 1000) + 120;
-        const tx = new TransactionBuilder(new Account(q.from, "1"), {
+        const seq = opts.loadSequence ? await opts.loadSequence(q.from) : "1";
+        const tx = new TransactionBuilder(new Account(q.from, seq), {
           fee: "100",
           networkPassphrase: opts.passphrase,
           timebounds: { minTime: 0, maxTime: expires },
         })
           .addOperation(
             Operation.payment({
-              destination: DEPOSIT,
+              destination: deposit,
               asset: opts.usdc,
               amount: Number(q.amount).toFixed(7),
             }),
@@ -178,7 +184,7 @@ export async function startFakeGaian(opts: {
           status: 1,
           statusLabel: "awaiting_deposit",
           chainId: 148,
-          depositAddress: DEPOSIT,
+          depositAddress: deposit,
           encodedTransaction: tx.toXDR(),
           expiresAt: new Date(expires * 1000).toISOString(),
           memo,

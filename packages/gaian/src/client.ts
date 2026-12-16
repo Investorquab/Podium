@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { canonicalBody, requestSignature } from "./sign.js";
+import { canonicalBody, requestSignature } from "./sign";
 import type {
   KycSubmission,
   Markets,
@@ -9,8 +9,8 @@ import type {
   Quote,
   SandboxOutcome,
   VerifiedOrder,
-} from "./types.js";
-import { STELLAR_CHAIN_ID } from "./types.js";
+} from "./types";
+import { STELLAR_CHAIN_ID } from "./types";
 
 export class GaianError extends Error {
   constructor(

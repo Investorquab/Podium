@@ -1,9 +1,9 @@
 import { Keypair, TransactionBuilder } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { TESTNET } from "../src/network.js";
-import { buildFundRun } from "../src/run.js";
-import { checkSignatures, mergeApprovals } from "../src/signatures.js";
-import { account, keys } from "./helpers.js";
+import { TESTNET } from "../src/network";
+import { buildFundRun } from "../src/run";
+import { checkSignatures, mergeApprovals } from "../src/signatures";
+import { account, keys } from "./helpers";
 
 const [ceo, admin, fin, payout, treasury, stranger] = keys(6) as Keypair[];
 const signers = [ceo!, admin!, fin!].map((k) => ({ publicKey: k.publicKey(), weight: 1 }));

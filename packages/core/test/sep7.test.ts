@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { TESTNET } from "../src/network.js";
-import { parseSep7, sep7TxUri } from "../src/sep7.js";
+import { TESTNET } from "../src/network";
+import { parseSep7, sep7TxUri } from "../src/sep7";
 
 describe("SEP-7", () => {
   it("builds a tx URI with callback, passphrase and message", () => {

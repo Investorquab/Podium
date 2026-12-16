@@ -1,5 +1,5 @@
 import { Horizon, type Transaction } from "@stellar/stellar-sdk";
-import type { PodiumNetwork } from "./network.js";
+import type { PodiumNetwork } from "./network";
 
 export type SubmitResult =
   | { ok: true; hash: string; ledger: number }

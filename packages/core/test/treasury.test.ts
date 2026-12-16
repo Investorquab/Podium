@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { TESTNET } from "../src/network.js";
-import { buildTreasurySetup, checkRule } from "../src/treasury.js";
-import { account, keys } from "./helpers.js";
+import { TESTNET } from "../src/network";
+import { buildTreasurySetup, checkRule } from "../src/treasury";
+import { account, keys } from "./helpers";
 
 const [t, a, b, c] = keys(4) as [
   ReturnType<typeof keys>[0],
