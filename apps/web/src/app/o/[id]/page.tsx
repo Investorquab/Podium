@@ -16,7 +16,8 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const org = await getOrg(id);
   if (!org) notFound();
-  if (!(await isAdmin(org.id))) {
+  const admin = await isAdmin(org.id);
+  if (!admin && !org.is_demo) {
     return (
       <div className="wrap page-head" style={{ maxWidth: 560 }}>
         <h1>{org.name}</h1>
@@ -52,9 +53,15 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
           <Link className="btn btn-quiet" href={`/o/${org.id}/ledger`}>
             Ledger
           </Link>
-          <Link className="btn" href={`/o/${org.id}/runs/new`}>
-            New payout run
-          </Link>
+          {admin ? (
+            <Link className="btn" href={`/o/${org.id}/runs/new`}>
+              New payout run
+            </Link>
+          ) : (
+            <Link className="btn" href="/demo" prefetch={false}>
+              Open the demo run
+            </Link>
+          )}
         </div>
       </div>
       <div className="grid-2">
@@ -129,6 +136,8 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
                 Connected. Gaian checks the organisation as the payer; recipients only give a bank
                 QR.
               </p>
+            ) : !admin ? (
+              <p className="small muted">Not connected.</p>
             ) : (
               <>
                 <p className="small muted">

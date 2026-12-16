@@ -44,8 +44,12 @@ async function proof() {
       paid: number;
       claimable: number;
       refused: number;
+      median: number | null;
     }>(
-      `select (select count(*) from runs where fund_tx is not null)::int as runs,
+      `select (select percentile_cont(0.5) within group (order by extract(epoch from (e.created_at - f.created_at)))
+                 from events e join events f on f.run_id = e.run_id and f.kind = 'run.funded'
+                 where e.kind in ('line.paid','line.claimable'))::float as median,
+              (select count(*) from runs where fund_tx is not null)::int as runs,
               (select count(*) from lines where status='paid')::int as paid,
               (select count(*) from lines where status='claimable')::int as claimable,
               (select count(*) from events where kind='run.fund_failed')::int as refused`,
@@ -207,6 +211,14 @@ export default async function Home() {
               [p.runs, "runs approved and funded"],
               [p.paid, "bank payouts completed"],
               [p.claimable, "wallet claims created"],
+              ...(p.median !== null
+                ? [
+                    [
+                      `${Math.round(p.median)} s`,
+                      "median from the last signature to paid or claimable",
+                    ],
+                  ]
+                : []),
             ].map(([n, l]) => (
               <div key={String(l)} className="card card-pad">
                 <p className="mono" style={{ fontSize: 32 }}>

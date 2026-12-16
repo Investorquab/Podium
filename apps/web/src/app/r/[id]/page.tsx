@@ -10,6 +10,7 @@ import { RunSheet } from "@/components/RunSheet";
 import { SignPanel } from "@/components/SignPanel";
 import { RunBadge } from "@/components/Status";
 import { isAdmin } from "@/lib/auth";
+import { demoJudgeClaim } from "@/lib/demo";
 import { env } from "@/lib/env";
 import { accountUrl, short, time, txUrl, usd } from "@/lib/format";
 import { claimLinks, getApprovals, getLines, getOrg, getRun, getSigners } from "@/lib/podium";
@@ -50,6 +51,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
         url: `${base}/c/${l.token}`,
       }))
     : [];
+  const judgeClaim = org.is_demo ? await demoJudgeClaim(run.id) : null;
   const inFlight =
     run.status === "funding" ||
     lines.some((l) => l.status === "paying" || l.status === "processing");
@@ -62,7 +64,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       <div className="page-head spread">
         <div className="stack" style={{ "--gap": "6px" } as React.CSSProperties}>
           <p className="small muted">
-            {admin ? <Link href={`/o/${org.id}`}>{org.name}</Link> : org.name} · Run {run.number}
+            {admin || org.is_demo ? <Link href={`/o/${org.id}`}>{org.name}</Link> : org.name} · Run{" "}
+            {run.number}
           </p>
           <h1>{run.title}</h1>
         </div>
@@ -107,6 +110,16 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                 label="Sign as approver 2"
                 busyLabel="Signing and releasing…"
               />
+            </div>
+          ) : null}
+          {judgeClaim && (run.status === "awaiting" || run.status === "funded") ? (
+            <div className="card card-pad stack" style={{ "--gap": "10px" } as React.CSSProperties}>
+              <h3>Try the recipient&apos;s side</h3>
+              <p className="small muted">
+                The last line is yours. Open its claim link (best on a phone) and add a bank QR or a
+                Stellar wallet.
+              </p>
+              <Link href={`/c/${judgeClaim}`}>Open your claim link</Link>
             </div>
           ) : null}
           <div className="card card-pad">

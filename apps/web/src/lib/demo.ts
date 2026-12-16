@@ -9,6 +9,7 @@ import {
   addApproval,
   claimLinks,
   claimToWallet,
+  closeRun,
   confirmQr,
   createOrg,
   createRun,
@@ -40,7 +41,19 @@ function demoKeys(): Keypair[] {
   return parts.map((s) => Keypair.fromSecret(s));
 }
 
-export async function demoOrg(): Promise<Org> {
+let creating: Promise<Org> | null = null;
+
+/** The demo organisation; created once (with history) on first use. */
+export function demoOrg(): Promise<Org> {
+  if (!creating) {
+    creating = findOrCreateDemoOrg().finally(() => {
+      creating = null;
+    });
+  }
+  return creating;
+}
+
+async function findOrCreateDemoOrg(): Promise<Org> {
   const [row] = await (await db()).query<{ id: string }>(
     "select id from orgs where is_demo order by created_at limit 1",
   );
@@ -72,7 +85,9 @@ export async function demoOrg(): Promise<Org> {
     { isDemo: true },
   );
   if (gaian()?.isSandbox) await connectGaianSandbox(id);
-  return (await getOrg(id)) as Org;
+  const org = (await getOrg(id)) as Org;
+  await seedHistory(org);
+  return org;
 }
 
 /** Keep the demo treasury stocked: the demo signers buy test USDC with the treasury's test XLM. */
@@ -104,42 +119,104 @@ async function topUp(org: Org) {
  * added, signed by the CEO, waiting for the admin's signature.
  */
 export async function demoRunForJudge(): Promise<string> {
+  return (await waitingDemoRun()) ?? newJudgeRun();
+}
+
+/**
+ * Prepare the next judge run ahead of time, so /demo answers at once instead
+ * of opening a run on testnet while the judge waits. Called after a demo run
+ * gets funded.
+ */
+export async function warmDemoRun(): Promise<void> {
+  if (!(await waitingDemoRun())) await newJudgeRun();
+}
+
+async function waitingDemoRun(): Promise<string | null> {
   const org = await demoOrg();
   const d = await db();
+  // Approval windows are 24 hours; hand out runs with most of that left.
   const [recent] = await d.query<{ id: string }>(
-    "select id from runs where org_id=$1 and status='awaiting' and created_at > now() - interval '20 minutes' order by created_at desc limit 1",
+    "select id from runs where org_id=$1 and status='awaiting' and created_at > now() - interval '12 hours' order by created_at desc limit 1",
     [org.id],
   );
-  if (recent) return recent.id;
-  await topUp(org);
-  const bank = gaian() !== null && !!org.gaian_user_id;
-  const { id } = await createRun(org.id, {
-    title: "1st place, Team Quipu",
-    approvalHours: 24,
-    claimDays: 30,
-    lines: [
-      { name: "Linh Tran", team: "Team Quipu", amount: "8" },
-      { name: "Rafael Souza", team: "Team Quipu", amount: "6" },
-      { name: "Minh Pham", team: "Team Quipu", amount: "6" },
-      { name: "Tomás Vidal", team: "Team Quipu", amount: "5" },
-    ],
+  return recent?.id ?? null;
+}
+
+let creatingRun: Promise<string> | null = null;
+
+/** One run at a time: two judges arriving together share the new run. */
+function newJudgeRun(): Promise<string> {
+  creatingRun ??= (async () => {
+    const org = await demoOrg();
+    await topUp(org);
+    return prepareRun(
+      org,
+      "1st place, Team Quipu",
+      [
+        { name: "Linh Tran", team: "Team Quipu", amount: "8" },
+        { name: "Rafael Souza", team: "Team Quipu", amount: "6" },
+        { name: "Minh Pham", team: "Team Quipu", amount: "6" },
+        { name: "Tomás Vidal", team: "Team Quipu", amount: "5" },
+        { name: "You, the judge", amount: "1" },
+      ],
+      1,
+    );
+  })().finally(() => {
+    creatingRun = null;
   });
+  return creatingRun;
+}
+
+/** Create a demo run with recipient details filled in and the CEO's signature on it. */
+async function prepareRun(
+  org: Org,
+  title: string,
+  lines: { name: string; team?: string; amount: string }[],
+  /** How many lines at the end stay without payout details. */
+  leaveOpen = 0,
+) {
+  const bank = gaian() !== null && !!org.gaian_user_id;
+  const { id } = await createRun(org.id, { title, approvalHours: 24, claimDays: 30, lines });
   const links = await claimLinks(id);
   const recipient = Keypair.random().publicKey();
-  if (bank) {
-    await confirmQr(links[0]?.token as string, SANDBOX_QR.VN);
-    await confirmQr(links[1]?.token as string, SANDBOX_QR.BR);
-    await confirmQr(links[2]?.token as string, SANDBOX_QR.VN);
-  } else {
-    for (const l of links.slice(0, 3)) await claimToWallet(l.token, recipient);
+  const qrs = [SANDBOX_QR.VN, SANDBOX_QR.BR, SANDBOX_QR.VN];
+  const fill = links.slice(0, links.length - leaveOpen);
+  for (const [i, l] of fill.entries()) {
+    const isWalletLine = i === fill.length - 1;
+    if (bank && !isWalletLine) await confirmQr(l.token, qrs[i % qrs.length] as string);
+    else await claimToWallet(l.token, recipient);
   }
-  await claimToWallet(links[3]?.token as string, recipient);
-  const run = await getRun(id);
-  const [ceo] = demoKeys() as [Keypair];
-  const env = TransactionBuilder.fromXDR(run?.fund_xdr as string, net.passphrase);
-  env.sign(ceo);
-  await addApproval(id, env.toXDR());
+  await signAs(id, 0);
   return id;
+}
+
+async function signAs(runId: string, index: number) {
+  const run = await getRun(runId);
+  const key = demoKeys()[index] as Keypair;
+  const env = TransactionBuilder.fromXDR(run?.fund_xdr as string, net.passphrase);
+  env.sign(key);
+  return addApproval(runId, env.toXDR());
+}
+
+/**
+ * History for the demo organisation: an earlier run approved by the CEO and
+ * Finance, paid, and closed with one unclaimed line returned.
+ */
+async function seedHistory(org: Org) {
+  const id = await prepareRun(
+    org,
+    "3rd place and mentor prizes",
+    [
+      { name: "Camila Reyes", amount: "5" },
+      { name: "Bao Nguyen", amount: "4" },
+      { name: "Diego Alves", amount: "3" },
+      { name: "Elif Yilmaz", amount: "2" },
+    ],
+    1,
+  );
+  await signAs(id, 2);
+  await payReadyLines(id);
+  await closeRun(id);
 }
 
 /** Sign a demo run as approver 2 (Admin). Only ever for the demo organisation. */
@@ -154,4 +231,18 @@ export async function demoSign(runId: string) {
   const r = await addApproval(runId, env.toXDR());
   if (r.funded) await payReadyLines(runId);
   return r;
+}
+
+/** The claim link of the demo run's open "judge" line, so judges can try the recipient's page. */
+export async function demoJudgeClaim(runId: string): Promise<string | null> {
+  const run = await getRun(runId);
+  const org = run ? await getOrg(run.org_id) : null;
+  if (!run || !org?.is_demo) return null;
+  const links = await claimLinks(runId);
+  const lines = await (await db()).query<{ id: string; name: string }>(
+    "select id, name from lines where run_id=$1",
+    [runId],
+  );
+  const judge = lines.find((l) => l.name === "You, the judge");
+  return links.find((l) => l.lineId === judge?.id)?.token ?? null;
 }

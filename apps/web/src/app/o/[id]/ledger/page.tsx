@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
-import { short, time, txUrl } from "@/lib/format";
+import { short, time, txUrl, usd } from "@/lib/format";
 import { getOrg, type LedgerEvent, ledger } from "@/lib/podium";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ function describe(e: LedgerEvent): string {
     case "line.verify_pending":
       return "Sent to Gaian; verification will be retried";
     case "run.closed":
-      return `Run closed, ${d.returned} USDC returned to the treasury`;
+      return `Run closed, ${usd(String(d.returned))} USDC returned to the treasury`;
     default:
       return e.kind;
   }
@@ -48,7 +48,7 @@ export default async function LedgerPage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const org = await getOrg(id);
   if (!org) notFound();
-  if (!(await isAdmin(org.id))) redirect(`/o/${org.id}`);
+  if (!org.is_demo && !(await isAdmin(org.id))) redirect(`/o/${org.id}`);
   const events = await ledger(org.id);
   return (
     <div className="wrap">

@@ -32,10 +32,13 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
         <h1>
           {line.name}, you have <span className="claim-amount">{usd(line.amount)}</span> USDC coming
         </h1>
-        <p className="muted">
-          Podium pays it into your bank in your own currency. You only need the QR code your bank
-          app shows for receiving money.
-        </p>
+        {editable ? (
+          <p className="muted">
+            {gaian() !== null
+              ? "Podium pays it into your bank in your own currency. You only need the QR code your bank app shows for receiving money."
+              : "Podium holds it for you on Stellar. Add the Stellar address you want it sent to."}
+          </p>
+        ) : null}
       </div>
 
       {team.length > 1 ? (

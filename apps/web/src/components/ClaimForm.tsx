@@ -183,8 +183,9 @@ export function ClaimForm({
       ) : (
         <div className="stack" style={{ "--gap": "12px" } as React.CSSProperties}>
           <p className="small muted">
-            For countries Gaian doesn&apos;t pay into yet. The USDC is held for you on Stellar;
-            claim it from any wallet (add a USDC trustline first) before the deadline.
+            {bankEnabled ? "For countries Gaian doesn't pay into yet. " : ""}The USDC is held for
+            you on Stellar; claim it from any wallet (add a USDC trustline first) before the
+            deadline.
           </p>
           <label htmlFor="wallet">Your Stellar address</label>
           <input
