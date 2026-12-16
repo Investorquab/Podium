@@ -30,7 +30,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
           {org.name} · {run.title}
         </p>
         <h1>
-          {line.name}, you have <span className="mono">{usd(line.amount)}</span> USDC coming
+          {line.name}, you have <span className="claim-amount">{usd(line.amount)}</span> USDC coming
         </h1>
         <p className="muted">
           Podium pays it into your bank in your own currency. You only need the QR code your bank
