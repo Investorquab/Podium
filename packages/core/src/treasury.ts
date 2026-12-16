@@ -1,10 +1,4 @@
-import {
-  type Account,
-  Asset,
-  Operation,
-  type Transaction,
-  TransactionBuilder,
-} from "@stellar/stellar-sdk";
+import { Asset, Operation, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import type { PodiumNetwork, SourceAccount } from "./network.js";
 
 export interface Signer {
