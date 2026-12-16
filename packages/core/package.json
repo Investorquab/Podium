@@ -1,0 +1,17 @@
+{
+  "name": "@podium/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "test:live": "PODIUM_LIVE=1 vitest run test/testnet.live.test.ts",
+    "build": "tsc -p ."
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  }
+}
