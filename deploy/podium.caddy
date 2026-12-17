@@ -1,0 +1,7 @@
+# /etc/caddy/conf.d/podium.caddy  (replace podium.example.com with your domain)
+# Caddy gets and renews the HTTPS certificate itself. It drops any X-Forwarded-For a
+# visitor sends and sets the real address, which Podium keys its rate limits on.
+podium.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

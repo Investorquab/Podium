@@ -83,6 +83,14 @@ sudo certbot --nginx -d podium.example.com
 
 nginx must append the client's address to `X-Forwarded-For` (`$proxy_add_x_forwarded_for`), because Podium's rate limits use the last entry. If the site sits behind Cloudflare's proxy, first make nginx see the real visitor with `set_real_ip_from` (Cloudflare's ranges) and `real_ip_header CF-Connecting-IP`. Otherwise every visitor shares one rate limit.
 
+### Caddy instead of nginx
+
+If the server already runs Caddy, skip nginx and certbot. Copy [`podium.caddy`](podium.caddy) into a folder your Caddyfile imports, replace `podium.example.com` with the domain, then:
+
+```bash
+sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+```
+
 ## 5. Gaian webhook (optional)
 
 Podium asks Gaian for each payout's status while the run page is open, so webhooks only make updates faster. To add one, register `https://<domain>/api/gaian/webhook` in Gaian's client portal. Then put its secret in `GAIAN_WEBHOOK_SECRET` and restart the service.
