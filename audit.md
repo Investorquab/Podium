@@ -1,6 +1,6 @@
 # Podium internal security audit
 
-Podium was internally audited by its developer with an AI coding assistant, from an attacker's point of view, not by an independent auditor. We read the code that decides who may act and the code that moves money first. Then we attacked the app with working exploits: tests in the repository, and scripts run against a local production build on Stellar testnet. Five findings came out of it. Each was fixed with a regression test and attacked again after the fix. Nothing was attacked on a live deployment, and no real money was involved.
+Podium was internally audited by its developer with an AI coding assistant, from an attacker's point of view, not by an independent auditor. We read the code that decides who may act and the code that moves money first. Then we attacked the app with working exploits: tests in the repository, and scripts run against a local production build on Stellar testnet. Five findings came out of it. Each was fixed with a regression test and attacked again after the fix. After the first deploy on 2026-12-17 we repeated the header, rate-limit and admin checks on the live site (see "Live check"). No real money was involved.
 
 |                       |                                                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -73,9 +73,24 @@ All were refused, and the same requests with the right cookie succeeded. The dem
 
 **Claim links.** Claim tokens are random 192-bit values, and only their hash and an encrypted copy are stored. A link can change its own line only, and only before the payout starts.
 
+## Live check
+
+On 2026-12-17, against https://podium.185-7-81-139.sslip.io (Caddy in front of the service), after the audit:
+
+| Check                                                                           | Result                                                                                                  |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Security headers on `/`                                                         | Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff` and `Referrer-Policy: no-referrer` are sent |
+| `/.env` and `/.git/config`                                                      | 404                                                                                                     |
+| Seven registrations with a different forged `X-Forwarded-For` each              | Five answered 400, then 429: a forged address does not dodge the limit                                  |
+| Creating a run for the demo organisation, and closing its run, without a cookie | 403 for both                                                                                            |
+| A wrong admin link                                                              | Sent to the home page, no cookie set                                                                    |
+| Admin cookie                                                                    | `HttpOnly`, `Secure`, `SameSite=Lax`                                                                    |
+
+The check also found a fault that was not a security hole: behind a proxy, `/demo` and admin links redirected to `localhost`. Fixed in `c6e7281`, with tests in `apps/web/test/redirect.test.ts`.
+
 ## Not tested, and what we trust
 
-- **No live deployment was attacked.** The server setup in [deploy/README.md](deploy/README.md) runs Podium on localhost behind nginx, which must append the client's address to `X-Forwarded-For` for the rate limits to work. Its headers and limits need checking again once it is live.
+- **The live site was checked, not fully attacked.** "Live check" lists what was repeated there. The other attacks ran on the local build only.
 - **Gaian's sandbox was down during the audit.** On 2026-12-17 it answered every request carrying a key, even an invented one, with a server error. Gaian was tested against a local stand-in that follows its documentation; bank payouts through the real sandbox still need to be run.
 - **Trusted, not tested:** the Stellar network and Horizon, Gaian, the Freighter wallet and the user's own device.
 - **Rate limits are per server instance.** On a platform that runs several instances, each keeps its own counts.
