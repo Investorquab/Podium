@@ -14,6 +14,8 @@ import {
   submit,
   sumAmounts,
   toStroops,
+  transactionStatus,
+  txHashHex,
   usdcBalance,
   waitForSequence,
 } from "@podium/core";
@@ -24,7 +26,7 @@ import {
   isTerminal,
   quoteForBudget,
 } from "@podium/gaian";
-import { Keypair, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Keypair, StrKey, type Transaction, TransactionBuilder } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { db } from "./db";
 import { gaian } from "./gaian";
@@ -102,6 +104,7 @@ export interface Line {
   stellar_tx: string | null;
   wallet: string | null;
   claimable_id: string | null;
+  pending_until: string | null;
   error: string | null;
   updated_at: string;
 }
@@ -677,6 +680,29 @@ export async function claimToWallet(token: string, address: string) {
 
 /* ---------- Paying ---------- */
 
+/** The network gave no answer: the payment may still land, so it must not be retried yet. */
+class Unsettled extends Error {}
+
+/**
+ * Submit a line's payment, recording the transaction first. If the process
+ * stops after the submit, resumeLines finds the record and asks the ledger,
+ * instead of paying a second time.
+ */
+async function sendTracked(line: Line, tx: Transaction, extra: Partial<Line> = {}) {
+  const maxTime = Number(tx.timeBounds?.maxTime ?? 0);
+  await setLine(line.id, {
+    stellar_tx: txHashHex(tx),
+    pending_until: maxTime ? new Date(maxTime * 1000).toISOString() : null,
+    ...extra,
+  });
+  const res = await submit(net, tx);
+  if (!res.ok && !Object.keys(res.codes).length)
+    throw new Unsettled(`No answer from the network yet (${res.message}); checking again shortly`);
+  if (!res.ok)
+    await setLine(line.id, { stellar_tx: null, pending_until: null, claimable_id: null });
+  return res;
+}
+
 async function lockLine(id: string, from: LineStatus[]): Promise<Line | null> {
   const [l] = await (await db()).query<Line>(
     "update lines set status='paying', updated_at=now() where id=$1 and status = any($2) returning *",
@@ -711,6 +737,11 @@ export async function payLine(lineId: string) {
     return await payBank(line, run, org, payout);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
+    if (e instanceof Unsettled) {
+      // Stays "paying": resumeLines settles it from the ledger.
+      await setLine(line.id, { error: message.slice(0, 300) });
+      return { lineId, status: "paying", error: message };
+    }
     const [now] = await d.query<Line>("select * from lines where id=$1", [line.id]);
     if (now?.stellar_tx && now.gaian_order_id) {
       // The USDC already reached Gaian: keep the line open and verify again later.
@@ -747,12 +778,12 @@ async function payClaimable(line: Line, run: Run, org: Org, payout: Keypair) {
     return t;
   };
   let tx = await build();
-  let res = await submit(net, tx);
+  let res = await sendTracked(line, tx, { claimable_id: tx.getClaimableBalanceId(1) });
   // A stale sequence read is never applied on chain, so building again is safe.
   for (let i = 0; i < 2 && !res.ok && res.codes.transaction === "tx_bad_seq"; i++) {
     await waitForSequence(net, payout.publicKey(), tx.sequence);
     tx = await build();
-    res = await submit(net, tx);
+    res = await sendTracked(line, tx, { claimable_id: tx.getClaimableBalanceId(1) });
   }
   if (!res.ok) throw new Error(`Claimable balance refused: ${res.message}`);
   await waitForSequence(net, payout.publicKey(), tx.sequence);
@@ -803,7 +834,7 @@ async function payBank(line: Line, run: Run, org: Org, payout: Keypair) {
     fiat_currency: quote.fiatCurrency,
     settlement_amount: order.settlementAmount,
   });
-  const res = await submit(net, tx);
+  const res = await sendTracked(line, tx);
   if (!res.ok) throw new Error(`Payment to Gaian refused by the network: ${res.message}`);
   await waitForSequence(net, payout.publicKey(), tx.sequence);
   await setLine(line.id, { status: "processing", stellar_tx: res.hash });
@@ -824,6 +855,53 @@ async function payBank(line: Line, run: Run, org: Org, payout: Keypair) {
     tx: res.hash,
   });
   return refreshLine(line.id);
+}
+
+/**
+ * Settle lines a stopped process left in "paying", from the ledger: a
+ * payment that landed is recorded; one that never left, or can no longer
+ * land, goes back to be paid again. Anything uncertain waits.
+ */
+export async function resumeLines(runId: string) {
+  const d = await db();
+  const stuck = await d.query<Line>(
+    "select * from lines where run_id=$1 and status='paying' and updated_at < now() - interval '2 minutes'",
+    [runId],
+  );
+  const run = (await getRun(runId)) as Run;
+  for (const l of stuck) {
+    const back: LineStatus = l.wallet ? "wallet" : "confirmed";
+    if (!l.stellar_tx) {
+      await d.query(
+        "update lines set status=$2, gaian_order_id=null, error=null, updated_at=now() where id=$1 and status='paying'",
+        [l.id, back],
+      );
+      continue;
+    }
+    const st = await transactionStatus(net, l.stellar_tx);
+    if (st === "success") {
+      const done = await d.query(
+        "update lines set status=$2, error=null, updated_at=now() where id=$1 and status='paying' returning id",
+        [l.id, l.wallet ? "claimable" : "processing"],
+      );
+      if (done.length && l.wallet)
+        await log(run.org_id, "line.claimable", {
+          runId,
+          lineId: l.id,
+          detail: { amount: l.amount, claimableId: l.claimable_id, recovered: true },
+          tx: l.stellar_tx,
+        });
+      if (done.length && !l.wallet) await refreshLine(l.id);
+      continue;
+    }
+    const expired = !l.pending_until || Date.now() > new Date(l.pending_until).getTime() + 60_000;
+    if (st === "failed" || expired)
+      await d.query(
+        `update lines set status=$2, stellar_tx=null, claimable_id=null, pending_until=null, gaian_order_id=null,
+           error=null, updated_at=now() where id=$1 and status='paying'`,
+        [l.id, back],
+      );
+  }
 }
 
 /** Demo only: lines named with "(simulate fail)" ask Gaian's sandbox to fail the payout. */

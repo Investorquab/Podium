@@ -91,6 +91,9 @@ export const MIGRATIONS: string[] = [
    );
    create index events_org on events(org_id, id desc);
    create index lines_run on lines(run_id, position);`,
+  // The Stellar transaction a line is waiting on, recorded before it is
+  // submitted, and when it stops being able to land.
+  `alter table lines add column pending_until timestamptz`,
 ];
 
 async function migrate(db: Db) {

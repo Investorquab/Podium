@@ -1,5 +1,5 @@
 import { clientKey, fail, json, limited } from "@/lib/http";
-import { getRun, payReadyLines, refreshRun, resumeFunding } from "@/lib/podium";
+import { getRun, payReadyLines, refreshRun, resumeFunding, resumeLines } from "@/lib/podium";
 
 /** Ask Gaian for the status of payouts in progress (webhooks may be late or absent). */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,6 +11,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!run) return json({ error: "Run not found" }, 404);
     if (run.status === "funding") await resumeFunding(id);
     if ((await getRun(id))?.status === "funded") {
+      await resumeLines(id);
       await refreshRun(id);
       await payReadyLines(id);
     }

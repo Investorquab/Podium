@@ -32,6 +32,29 @@ async function findTransaction(
   }
 }
 
+/** A transaction's hash as hex, the form Horizon uses. */
+export function txHashHex(tx: Transaction): string {
+  return Array.from(tx.hash(), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * What the ledger says about a transaction: applied, applied but failed,
+ * or not there. Throws when Horizon cannot answer, so "missing" is only
+ * ever a real answer: callers decide whether to pay again on it.
+ */
+export async function transactionStatus(
+  net: PodiumNetwork,
+  hash: string,
+): Promise<"success" | "failed" | "missing"> {
+  try {
+    const r = await horizon(net).transactions().transaction(hash).call();
+    return r.successful ? "success" : "failed";
+  } catch (e) {
+    if ((e as SubmitError).response?.status === 404) return "missing";
+    throw e;
+  }
+}
+
 /**
  * Submit and return Horizon's result codes instead of throwing.
  *
@@ -45,7 +68,7 @@ export async function submit(
   tx: Transaction,
   { attempts = 4, delayMs = 3000 }: { attempts?: number; delayMs?: number } = {},
 ): Promise<SubmitResult> {
-  const hash = Array.from(tx.hash(), (b) => b.toString(16).padStart(2, "0")).join("");
+  const hash = txHashHex(tx);
   let last = "submit failed";
   for (let i = 0; i < attempts; i++) {
     try {
