@@ -1,6 +1,7 @@
+import { Keypair } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import { TESTNET } from "../src/network";
-import { buildTreasurySetup, checkRule } from "../src/treasury";
+import { buildTreasurySetup, checkRule, checkTreasuryProof, proveTreasury } from "../src/treasury";
 import { account, keys } from "./helpers";
 
 const [t, a, b, c] = keys(4) as [
@@ -83,5 +84,21 @@ describe("treasury setup transaction", () => {
         buyTestUsdc: "50",
       }),
     ).toThrow();
+  });
+});
+
+describe("registration proof", () => {
+  it("accepts only the treasury key's signature over the exact name", () => {
+    const t = Keypair.random();
+    const proof = proveTreasury(t, "Acme");
+    expect(checkTreasuryProof(t.publicKey(), "Acme", proof)).toBe(true);
+    expect(checkTreasuryProof(t.publicKey(), " Acme ", proof)).toBe(true);
+    expect(checkTreasuryProof(t.publicKey(), "Acme Ltd", proof)).toBe(false);
+    expect(checkTreasuryProof(Keypair.random().publicKey(), "Acme", proof)).toBe(false);
+    expect(checkTreasuryProof(t.publicKey(), "Acme", proveTreasury(Keypair.random(), "Acme"))).toBe(
+      false,
+    );
+    expect(checkTreasuryProof(t.publicKey(), "Acme", "not base64!")).toBe(false);
+    expect(checkTreasuryProof(t.publicKey(), "Acme", "")).toBe(false);
   });
 });

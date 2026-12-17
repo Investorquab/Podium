@@ -4,6 +4,7 @@
  * for more than the line's budget, a bank payout Gaian fails, and claims on a
  * closed run. Run with `pnpm --filter @podium/web test:live`.
  */
+import { proveTreasury } from "@podium/core";
 import { Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type FakeGaian, PIX, VIETQR } from "../../../packages/gaian/test/fake-gaian";
@@ -26,6 +27,7 @@ describe("Podium failure paths on testnet", () => {
       treasury: t.treasury.publicKey(),
       threshold: 2,
       signers: t.signers,
+      proof: proveTreasury(t.treasury, "Failure paths"),
     });
     await P.setGaianUser(org.id, "usr_fake");
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { buildTreasurySetup, checkRule, TESTNET } from "@podium/core";
+import { buildTreasurySetup, checkRule, proveTreasury, TESTNET } from "@podium/core";
 import { requestAccess } from "@stellar/freighter-api";
 import { Horizon, Keypair, StrKey } from "@stellar/stellar-sdk";
 import { useRouter } from "next/navigation";
@@ -82,6 +82,7 @@ export function NewTreasury() {
         name,
         treasury: kp.publicKey(),
         threshold,
+        proof: proveTreasury(kp, name),
         signers: rows.map((x) => ({
           publicKey: x.key,
           weight: x.weight,

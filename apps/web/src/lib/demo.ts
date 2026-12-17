@@ -1,5 +1,12 @@
 import "server-only";
-import { buildTreasurySetup, friendbot, horizon, submit, usdcBalance } from "@podium/core";
+import {
+  buildTreasurySetup,
+  friendbot,
+  horizon,
+  proveTreasury,
+  submit,
+  usdcBalance,
+} from "@podium/core";
 import { Asset, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { db } from "./db";
 import { requireEnv } from "./env";
@@ -81,6 +88,7 @@ async function findOrCreateDemoOrg(): Promise<Org> {
       treasury: setupKey.publicKey(),
       threshold: 2,
       signers,
+      proof: proveTreasury(setupKey, "Build Your Bridge 2026 (demo)"),
     },
     { isDemo: true },
   );

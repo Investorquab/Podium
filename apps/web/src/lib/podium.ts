@@ -5,6 +5,7 @@ import {
   buildFundRun,
   buildOpenRun,
   checkRule,
+  checkTreasuryProof,
   fromStroops,
   horizon,
   isAmount,
@@ -151,13 +152,17 @@ const orgInput = z.object({
     )
     .min(2)
     .max(20),
+  /** The treasury key's signature over registrationMessage(treasury, name), base64. */
+  proof: z.string().max(200).optional(),
 });
 export type OrgInput = z.infer<typeof orgInput>;
+export { registrationMessage } from "@podium/core";
 
 /**
  * Register an organisation for a treasury that already exists on chain.
- * Podium trusts nothing the browser says about the treasury: the master
- * key must be off and the signers and threshold must match the ledger.
+ * Podium trusts nothing the browser says about the treasury: the caller must
+ * prove they created it (a signature by its master key), the master key must
+ * be off on chain, and the signers and threshold must match the ledger.
  */
 export async function createOrg(raw: unknown, opts: { isDemo?: boolean } = {}) {
   const input = orgInput.parse(raw);
@@ -167,6 +172,11 @@ export async function createOrg(raw: unknown, opts: { isDemo?: boolean } = {}) {
   };
   const check = checkRule(rule);
   if (!check.ok) throw new UserError(check.errors.join("; "));
+  if (!input.proof || !checkTreasuryProof(input.treasury, input.name, input.proof))
+    throw new UserError(
+      "Podium could not confirm you set up this treasury: registration must be signed with the key that created it",
+      403,
+    );
   const chain = await readTreasury(input.treasury);
   if (!chain.exists) throw new UserError("The treasury account does not exist on testnet");
   if (chain.masterWeight !== 0) throw new UserError("The treasury's master key is still on");

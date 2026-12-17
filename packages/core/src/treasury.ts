@@ -1,5 +1,6 @@
 import {
   Asset,
+  Keypair,
   Operation,
   StrKey,
   type Transaction,
@@ -106,4 +107,39 @@ export function buildTreasurySetup(
     }),
   );
   return b.setTimeout(opts.timeoutSec ?? 300).build();
+}
+
+/* ---------- Proof of control at registration ---------- */
+
+/**
+ * The text a treasury's own key signs to register it with Podium. Anyone can
+ * read a multisig account from the ledger, so registering one needs proof
+ * that the caller set it up: a signature by the account's (now switched
+ * off) master key, which only its creator holds.
+ */
+export function registrationMessage(treasury: string, name: string): string {
+  return `Podium registration\ntreasury: ${treasury}\nname: ${name.trim()}`;
+}
+
+/** The byte type the SDK declares (Buffer in Node); a Uint8Array works at run time. */
+type Bytes = Parameters<Keypair["sign"]>[0];
+const toBase64 = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCode(x)).join(""));
+const fromBase64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+/** Sign the registration message with the treasury's own key (browser or server). */
+export function proveTreasury(treasury: Keypair, name: string): string {
+  const msg = new TextEncoder().encode(registrationMessage(treasury.publicKey(), name));
+  return toBase64(Uint8Array.from(treasury.sign(msg as Bytes)));
+}
+
+/** True only when `proof` is the treasury key's signature over the registration message. */
+export function checkTreasuryProof(treasury: string, name: string, proof: string): boolean {
+  try {
+    const sig = fromBase64(proof);
+    if (sig.length !== 64) return false;
+    const msg = new TextEncoder().encode(registrationMessage(treasury, name));
+    return Keypair.fromPublicKey(treasury).verify(msg as Bytes, sig as Bytes);
+  } catch {
+    return false;
+  }
 }

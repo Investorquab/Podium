@@ -3,7 +3,7 @@
  * testnet, with a local Gaian stand-in that builds real testnet
  * transactions. Run with `pnpm --filter @podium/web test:live`.
  */
-import { usdcBalance } from "@podium/core";
+import { proveTreasury, usdcBalance } from "@podium/core";
 import { Keypair } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type FakeGaian, VIETQR } from "../../../packages/gaian/test/fake-gaian";
@@ -23,13 +23,20 @@ describe("Podium end to end on testnet", () => {
     const { treasury, ceo, admin, fin, signers } = await makeTreasury("60");
     const [stranger, chilean] = [Keypair.random(), Keypair.random()];
     await expect(
-      P.createOrg({ name: "Wrong", treasury: treasury!.publicKey(), threshold: 3, signers }),
+      P.createOrg({
+        name: "Wrong",
+        treasury: treasury!.publicKey(),
+        threshold: 3,
+        signers,
+        proof: proveTreasury(treasury!, "Wrong"),
+      }),
     ).rejects.toThrow(/threshold/);
     const org = await P.createOrg({
       name: "Build Your Bridge 2026",
       treasury: treasury!.publicKey(),
       threshold: 2,
       signers,
+      proof: proveTreasury(treasury!, "Build Your Bridge 2026"),
     });
     log("org", org.id);
     await P.setGaianUser(org.id, "usr_fake");
