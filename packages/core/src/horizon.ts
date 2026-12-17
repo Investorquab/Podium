@@ -57,8 +57,10 @@ export async function submit(
       const status = err.response?.status;
       const transient = !codes && (status === undefined || status >= 500);
       if (!transient) {
-        // tx_bad_seq after a lost response can mean our own earlier attempt landed.
-        if (i > 0 && codes?.transaction === "tx_bad_seq") {
+        // tx_bad_seq can mean this very transaction already landed: from a
+        // lost response here, or an earlier process that stopped before it
+        // recorded the result.
+        if (codes?.transaction === "tx_bad_seq") {
           const found = await findTransaction(net, hash);
           if (found?.successful) return { ok: true, hash, ledger: found.ledger };
         }

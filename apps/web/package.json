@@ -9,7 +9,7 @@
     "start": "next start",
     "typecheck": "tsc -p . --noEmit",
     "test": "vitest run",
-    "test:live": "PODIUM_LIVE=1 vitest run --silent=false --reporter=verbose --no-file-parallelism test/flow.live.test.ts test/errors.live.test.ts test/refill.live.test.ts test/security/org-squat.live.test.ts"
+    "test:live": "PODIUM_LIVE=1 vitest run --silent=false --reporter=verbose --no-file-parallelism test/flow.live.test.ts test/errors.live.test.ts test/refill.live.test.ts test/security/org-squat.live.test.ts test/security/stuck-funding.live.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

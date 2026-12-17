@@ -434,7 +434,22 @@ export async function signatureWeight(runId: string) {
   return { weight: m.check.weight, signedBy: m.check.signedBy };
 }
 
-async function maybeFund(runId: string) {
+/**
+ * Finish a funding that a stopped process left half done: the run says
+ * "funding" but nothing is recording it. Submitting the same transaction
+ * again is safe: if it already landed, the ledger says so and the run is
+ * marked funded; otherwise this is the submit that was lost.
+ */
+export async function resumeFunding(runId: string) {
+  const [stale] = await (await db()).query(
+    `select 1 from runs r where id=$1 and status='funding'
+       and (select max(created_at) from approvals a where a.run_id = r.id) < now() - interval '90 seconds'`,
+    [runId],
+  );
+  if (stale) await maybeFund(runId, { resume: true });
+}
+
+async function maybeFund(runId: string, { resume = false } = {}) {
   const run = (await getRun(runId)) as Run;
   const org = (await getOrg(run.org_id)) as Org;
   const signers = signersOf(await getSigners(org.id));
@@ -452,10 +467,12 @@ async function maybeFund(runId: string) {
   if (weightNow < chain.medThreshold || chain.masterWeight !== 0)
     return { funded: false, weight: merged.check.weight, threshold: org.threshold };
   const d = await db();
-  const locked = await d.query(
-    "update runs set status='funding' where id=$1 and status='awaiting' returning id",
-    [runId],
-  );
+  const locked = resume
+    ? [run]
+    : await d.query(
+        "update runs set status='funding' where id=$1 and status='awaiting' returning id",
+        [runId],
+      );
   if (!locked.length)
     return { funded: false, weight: merged.check.weight, threshold: org.threshold };
   const payout = Keypair.fromSecret(decrypt((await payoutSecret(runId)) as string));
@@ -463,14 +480,21 @@ async function maybeFund(runId: string) {
   const res = await submit(net, merged.tx);
   if (res.ok) await waitForSequence(net, payout.publicKey(), merged.tx.sequence);
   if (!res.ok) {
-    await d.query("update runs set status=$2 where id=$1", [
+    await d.query("update runs set status=$2 where id=$1 and status='funding'", [
       runId,
       res.message === "tx_too_late" ? "expired" : "awaiting",
     ]);
     await log(org.id, "run.fund_failed", { runId, detail: { codes: res.codes } });
     throw new UserError(`The network refused the funding: ${res.message}`, 502);
   }
-  await d.query("update runs set status='funded', fund_tx=$2 where id=$1", [runId, res.hash]);
+  const marked = await d.query(
+    "update runs set status='funded', fund_tx=$2 where id=$1 and status='funding' returning id",
+    [runId, res.hash],
+  );
+  if (!marked.length) {
+    // Another process recorded this funding first.
+    return { funded: true, weight: merged.check.weight, threshold: org.threshold, tx: res.hash };
+  }
   await log(org.id, "run.funded", {
     runId,
     detail: { total: run.total, signedBy: merged.check.signedBy },
