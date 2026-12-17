@@ -14,6 +14,7 @@ import { gaian } from "./gaian";
 import { connectGaianSandbox } from "./gaian-org";
 import {
   addApproval,
+  bankReady,
   claimLinks,
   claimToWallet,
   closeRun,
@@ -64,7 +65,7 @@ async function findOrCreateDemoOrg(): Promise<Org> {
   const [row] = await (await db()).query<{ id: string }>(
     "select id from orgs where is_demo order by created_at limit 1",
   );
-  if (row) return (await getOrg(row.id)) as Org;
+  if (row) return connectDemoBank((await getOrg(row.id)) as Org);
   const keys = demoKeys();
   const setupKey = Keypair.random();
   await friendbot(setupKey.publicKey());
@@ -92,10 +93,31 @@ async function findOrCreateDemoOrg(): Promise<Org> {
     },
     { isDemo: true },
   );
-  if (gaian()?.isSandbox) await connectGaianSandbox(id);
-  const org = (await getOrg(id)) as Org;
+  const org = await connectDemoBank((await getOrg(id)) as Org);
   await seedHistory(org);
   return org;
+}
+
+let lastBankTry = 0;
+
+/**
+ * Connect the demo organisation to Gaian's sandbox as a payer. Gaian being
+ * down must not take the demo down: on failure the demo pays wallets and
+ * tries again a few minutes later.
+ */
+async function connectDemoBank(org: Org): Promise<Org> {
+  if (org.gaian_user_id || !gaian()?.isSandbox || Date.now() - lastBankTry < 5 * 60_000) return org;
+  lastBankTry = Date.now();
+  try {
+    await connectGaianSandbox(org.id);
+    return (await getOrg(org.id)) as Org;
+  } catch (e) {
+    console.warn(
+      "Demo: Gaian sandbox not reachable, paying wallets for now:",
+      (e as Error).message,
+    );
+    return org;
+  }
 }
 
 /** Keep the demo treasury stocked: the demo signers buy test USDC with the treasury's test XLM. */
@@ -142,10 +164,13 @@ export async function warmDemoRun(): Promise<void> {
 async function waitingDemoRun(): Promise<string | null> {
   const org = await demoOrg();
   const d = await db();
-  // Approval windows are 24 hours; hand out runs with most of that left.
+  // Approval windows are 24 hours; hand out runs with most of that left, and
+  // once bank payouts work, only runs that use them.
   const [recent] = await d.query<{ id: string }>(
-    "select id from runs where org_id=$1 and status='awaiting' and created_at > now() - interval '12 hours' order by created_at desc limit 1",
-    [org.id],
+    `select id from runs r where org_id=$1 and status='awaiting' and created_at > now() - interval '12 hours'
+       and ($2::boolean = false or exists (select 1 from lines l where l.run_id = r.id and l.bank_name is not null))
+     order by created_at desc limit 1`,
+    [org.id, bankReady(org)],
   );
   return recent?.id ?? null;
 }
@@ -183,7 +208,7 @@ async function prepareRun(
   /** How many lines at the end stay without payout details. */
   leaveOpen = 0,
 ) {
-  const bank = gaian() !== null && !!org.gaian_user_id;
+  const bank = bankReady(org);
   const { id } = await createRun(org.id, { title, approvalHours: 24, claimDays: 30, lines });
   const links = await claimLinks(id);
   const qrs = [SANDBOX_QR.VN, SANDBOX_QR.BR, SANDBOX_QR.VN];

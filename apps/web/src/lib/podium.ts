@@ -232,6 +232,11 @@ export async function getSigners(orgId: string): Promise<SignerRow[]> {
   );
 }
 
+/** Bank payouts need a Gaian key on this server and the organisation connected as a payer. */
+export function bankReady(org: Pick<Org, "gaian_user_id">): boolean {
+  return gaian() !== null && !!org.gaian_user_id;
+}
+
 export async function setGaianUser(orgId: string, userId: string) {
   await (await db()).query("update orgs set gaian_user_id=$2 where id=$1", [orgId, userId]);
   await log(orgId, "org.gaian_connected", { detail: { userId } });
@@ -533,9 +538,9 @@ export async function previewQr(token: string, qrString: string) {
   if (!EDITABLE.includes(claim.line.status))
     throw new UserError("This payout is already on its way", 409);
   const g = gaian();
-  if (!g)
+  if (!g || !bankReady(claim.org))
     throw new UserError(
-      "Bank payouts are not configured; claim with a Stellar wallet instead",
+      "Bank payouts are not available for this organisation yet; claim with a Stellar wallet instead",
       503,
     );
   const qr = qrString.trim();

@@ -4,8 +4,7 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { ClaimForm } from "@/components/ClaimForm";
 import { LineBadge } from "@/components/Status";
 import { countryName, fiat, short, time, txUrl, usd } from "@/lib/format";
-import { gaian } from "@/lib/gaian";
-import { getClaim } from "@/lib/podium";
+import { bankReady, getClaim } from "@/lib/podium";
 import { net } from "@/lib/stellar";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +48,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
         </h1>
         {editable ? (
           <p className="muted">
-            {gaian() !== null
+            {bankReady(org)
               ? "Podium pays it into your bank in your own currency. You only need the QR code your bank app shows for receiving money."
               : "Podium holds it for you on Stellar. Add the Stellar address you want it sent to."}
           </p>
@@ -131,7 +130,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
             <div className="divider" />
             <ClaimForm
               token={token}
-              bankEnabled={gaian() !== null}
+              bankEnabled={bankReady(org)}
               current={line.bank_name ? "bank" : line.wallet ? "wallet" : null}
             />
           </>

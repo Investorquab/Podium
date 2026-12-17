@@ -29,6 +29,14 @@ describe("Podium failure paths on testnet", () => {
       signers: t.signers,
       proof: proveTreasury(t.treasury, "Failure paths"),
     });
+    // Before the organisation connects to Gaian, a bank QR is refused even
+    // when called directly: the payout could never be made.
+    const early = await P.createRun(org.id, {
+      title: "Before Gaian",
+      lines: [{ name: "A", amount: "1" }],
+    });
+    const [earlyLink] = await P.claimLinks(early.id);
+    await expect(P.confirmQr(earlyLink!.token, VIETQR)).rejects.toThrow(/not available/);
     await P.setGaianUser(org.id, "usr_fake");
 
     // --- Approvals ---------------------------------------------------------
