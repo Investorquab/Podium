@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { post } from "@/lib/client";
 
 export function ActionButton({
@@ -22,7 +22,10 @@ export function ActionButton({
   done?: (r: Record<string, unknown>) => string;
 }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Stay busy until the refreshed page shows the new state, not just until the request ends.
+  const [refreshing, startRefresh] = useTransition();
+  const busy = sending || refreshing;
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   return (
@@ -38,7 +41,7 @@ export function ActionButton({
           try {
             const r = await post(url, body);
             if (done) setMsg(done(r));
-            router.refresh();
+            startRefresh(() => router.refresh());
           } catch (e) {
             setErr(e instanceof Error ? e.message : String(e));
           } finally {

@@ -2,7 +2,7 @@
 
 import jsQR from "jsqr";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { post } from "@/lib/client";
 
 interface Preview {
@@ -47,7 +47,10 @@ export function ClaimForm({
   const [qr, setQr] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [wallet, setWallet] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [sending, setBusy] = useState(false);
+  // Stay busy until the refreshed page shows the new state, not just until the request ends.
+  const [refreshing, startRefresh] = useTransition();
+  const busy = sending || refreshing;
   const [err, setErr] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -71,7 +74,7 @@ export function ClaimForm({
     try {
       await post(url, body);
       setPreview(null);
-      router.refresh();
+      startRefresh(() => router.refresh());
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally {
