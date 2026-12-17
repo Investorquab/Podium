@@ -1,10 +1,123 @@
 # Podium
 
-**Payout runs for prizes, grants and contributor payments, approved by two of your signers on Stellar.**
+**Payout runs for prizes, grants and contributor payments, approved by two of your signers on Stellar and paid to each person's bank or wallet.**
 
-An organisation keeps its USDC in a Stellar account that needs two of its signers to move money. A payout run lists who gets what. Once two signers sign, the run's own payout account is funded with the exact total, and each person is paid from their own claim link: to the bank QR they upload, through Gaian, or to a Stellar wallet as a claimable balance.
+An organisation keeps its USDC in a Stellar account that needs two of its signers to move money. A payout run lists who gets what. Once two signers sign, the run's own payout account is funded with exactly the approved total. Each person is then paid through their own claim link: to the bank QR they upload, through Gaian, or to a Stellar wallet as a claimable balance.
 
-Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaian" challenge. Runs on Stellar testnet; bank payouts use Gaian's sandbox, where the bank deposit is simulated.
+Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaian" challenge. It runs on Stellar testnet, and bank payouts use Gaian's sandbox, where the bank deposit is simulated.
+
+![Podium's landing page with a live demo run signed by two of three signers](docs/screenshots/landing.png)
+
+|                      |                                                                                                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network              | Stellar testnet                                                                                                                                                                                                 |
+| Stellar features     | Native multisig (master key off, 2 of 3), SEP-7 signing links, Freighter, a payout account per run with sponsored reserves, claimable balances with a reclaim deadline, time bounds, account merge              |
+| Gaian (v2)           | HMAC-signed API: users, KYC with sandbox test data, parse bank QR, quote, order, verify, status, webhook                                                                                                        |
+| Demo treasury        | [GA56IF…LPIAMC](https://stellar.expert/explorer/testnet/account/GA56IF35CKKMGFK5I2INLPXTBH7RYAY3W6QHMYJ23TF7C2GRBCLPIAMC) on Stellar Expert                                                                     |
+| A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/0381f0c0f86e5b1ef4ea616b19bc896e83e115015ba42e2a83ff5e8481e04e08): one payment of the approved total from the treasury, signed by two of three |
+| Judge path, measured | Open the demo 0.25 s, sign to funded 4.4 s, all four payouts out 47 s (local production build, testnet, 2026-12-16)                                                                                             |
+| Tests                | 50 unit tests (core 23, Gaian client 15, web 12); 6 web tests and 2 core tests on Stellar testnet                                                                                                               |
+| Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                    |
+| Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                   |
+
+## Contents
+
+- [Why this exists](#why-this-exists)
+- [Try it in a minute](#try-it-in-a-minute)
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Security and privacy](#security-and-privacy)
+- [Run it locally](#run-it-locally)
+- [Deploy](#deploy)
+- [Extend it](#extend-it)
+- [Repository layout](#repository-layout)
+- [Limitations](#limitations)
+- [Research and references](#research-and-references)
+- [Credits and licence](#credits-and-licence)
+
+## Why this exists
+
+Hackathon organisers, grant programmes and teams with contributors abroad pay people in many countries. The money often arrives weeks late, or by a route that doesn't work in the recipient's country. Sometimes it needs a wallet or an exchange before it is usable, and one person can usually move it alone. Team prizes are paid as one lump sum to one member.
+
+Stellar's own bulk-payment tool, the Stellar Disbursement Platform, "is a tool built for organizations to make bulk payments to a group of recipients over the Stellar network" [1]. It pays wallets. Podium pays people at their bank, in their own currency, through Gaian. The approvals are on-chain signatures by the organisation's own signers, not a role in a database.
+
+## Try it in a minute
+
+1. Open the site and choose **Open the demo run**. The demo organisation's CEO has already signed a run of five lines.
+2. Choose **Sign as approver 2**. The network funds the run's payout account with the exact total, and Podium pays each line. Every transaction links to Stellar Expert.
+3. Open **your claim link**, ideally on a phone, and add a bank QR or a Stellar address. Your line is paid the same way.
+
+To run your own treasury, choose **Set up a treasury**. It needs three Stellar public keys (from Freighter, for example) and creates a 2-of-3 account on testnet.
+
+## What it does
+
+|                                                                                   |                                                                               |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![A demo run waiting for the second signature](docs/screenshots/run-awaiting.png) | ![The same run funded, with four payouts sent](docs/screenshots/run-paid.png) |
+| A run waits for the second signature.                                             | Funded with one payment; each line paid from the run's own account.           |
+| ![The claim page on a phone](docs/screenshots/claim-phone.png)                    | ![The organisation's ledger](docs/screenshots/ledger.png)                     |
+| A recipient's claim page on a phone.                                              | The ledger: who signed, what was paid, with links.                            |
+
+- **Treasury wizard.** Creates a Stellar account with your signers and threshold, then switches its own key off, so only the signers can move money. Podium checks the rule before anything happens: one person can never move money alone.
+- **Payout runs.** A list of names and amounts, with team prizes split exactly. Each run gets a payout account opened for it alone. The signers approve one payment of the exact total, and it expires if they don't sign in time.
+- **Signing.** Signers sign in Freighter, or with any wallet that reads SEP-7 links or QR codes. Podium counts each signer once and checks every signature against the ledger.
+- **Claim links.** Each person adds their own payout details through a private link: a bank QR (VietQR, Pix and others that Gaian reads), or a Stellar address. Podium shows the bank and the account holder before they confirm.
+- **Bank payouts through Gaian.** Podium quotes the payout within the line's USDC budget, places the order, and checks that the transaction Gaian returns pays exactly the order before signing it. Then it follows the order to completion.
+- **Wallet payouts.** A claimable balance that only the recipient can claim until the deadline. After that, the treasury can take it back.
+- **Closing a run.** Leftover USDC goes back to the treasury, and the payout account is merged away.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+  participant A as Organiser
+  participant P as Podium server
+  participant S1 as Signer 1
+  participant S2 as Signer 2
+  participant X as Stellar testnet
+  participant G as Gaian
+  participant R as Recipient
+  A->>P: New run (names, amounts)
+  P->>X: Open the run's payout account (operator sponsors reserves)
+  P-->>R: Private claim link
+  R->>P: Bank QR or Stellar address
+  P->>G: Parse QR (bank, holder)
+  S1->>P: Signs the funding transaction (Freighter or SEP-7)
+  S2->>P: Signs it too
+  P->>X: Funding: treasury pays the run account the exact total
+  P->>G: Quote and order for each bank line
+  G-->>P: Transaction to sign
+  P->>P: Check it pays exactly the order
+  P->>X: Pay Gaian, or create a claimable balance
+  G-->>R: Bank deposit (simulated in the sandbox)
+```
+
+Why this is safe: the treasury's own key is switched off, so the Stellar network itself requires two signers for every payment out of it. The funding transaction moves the exact approved total, into an account that exists for this run only, and it expires. Its source is the run account, so funding also needs that account's key, which only the server holds; signatures collected for one run can't be replayed anywhere else. Podium signs a Gaian transaction only after checking its destination, memo, amount and source against the order.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser: pages, Freighter, QR reader] --> W[apps/web: Next.js pages and API]
+  W --> C[packages/core: Stellar transactions]
+  W --> GC[packages/gaian: Gaian client]
+  W --> D[(PGlite or Postgres)]
+  C --> H[Horizon, Stellar testnet]
+  GC --> GA[Gaian API]
+```
+
+- `packages/core`: builds and checks every Stellar transaction: the treasury setup, run accounts, funding, claimable balances and closing. It also merges signatures and submits with retries and hash checks. No server code.
+- `packages/gaian`: the Gaian v2 client, with request signing, the quote that fits a budget, the order-transaction check and webhook verification, plus a local stand-in for tests.
+- `apps/web`: the Next.js app. `src/lib/podium.ts` is the service layer (organisations, runs, approvals, payouts); `src/lib/demo.ts` runs the public demo; `src/lib/db.ts` holds numbered migrations.
+
+## Security and privacy
+
+- **Stored:** organisation names, signers' public keys, runs, recipients' names and payout details (bank name, account holder, a masked account number, or a Stellar address), and transaction hashes.
+- **Encrypted:** each run account's secret key and each claim link are stored encrypted (AES-256-GCM) with a key from the server's settings. Only a hash of admin and claim tokens is used for checks.
+- **Never stored:** signers' secret keys. Signers sign in their own wallet, and Podium only receives signed transactions.
+- Admin actions need the organisation's admin cookie and must come from Podium's own pages. Registering a treasury needs a signature by its own key. Rate limits apply to public endpoints, and the demo has an hourly payout cap.
+- [audit.md](audit.md) lists what was attacked, the five findings, their fixes and what was not tested.
 
 ## Run it locally
 
@@ -18,7 +131,7 @@ pnpm install
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-Fill in `apps/web/.env.local` (each variable is explained in the file; use testnet keys only), then:
+Fill in `apps/web/.env.local`; each variable is explained in the file. Use testnet keys only. Then:
 
 ```bash
 pnpm --filter @podium/web build
@@ -28,13 +141,13 @@ pnpm --filter @podium/web build
 pnpm --filter @podium/web start
 ```
 
-## Checks
+Checks (lint, types, unit tests, build):
 
 ```bash
 pnpm check
 ```
 
-runs lint, types, unit tests and the build. Live tests against Stellar testnet:
+Tests on Stellar testnet:
 
 ```bash
 pnpm --filter @podium/core test:live
@@ -44,9 +157,54 @@ pnpm --filter @podium/core test:live
 pnpm --filter @podium/web test:live
 ```
 
-## Limits
+The Gaian sandbox test needs `GAIAN_API_KEY` and `GAIAN_API_SECRET`:
 
-- Stellar testnet only.
-- Bank payouts go through Gaian's sandbox; no real bank transfer happens.
-- The server holds each run's payout key. The signers fund that account with the run's approved total only, and it is merged away when the run closes.
-- Not audited by a third party. It was internally audited by its developer; see [audit.md](audit.md) for what was attacked, found and fixed.
+```bash
+pnpm --filter @podium/gaian test:live
+```
+
+## Deploy
+
+See [deploy/README.md](deploy/README.md): one Node process with its database on disk, behind nginx and HTTPS, run by systemd.
+
+## Extend it
+
+- **Another payout rail.** Add a branch next to `payBank` and `payClaimable` in `apps/web/src/lib/podium.ts`. Record the transaction with `sendTracked` before sending it, so an interrupted payout is settled from the ledger and never paid twice.
+- **Another Stellar operation.** Build it in `packages/core`, with a unit test that checks the operations, and a testnet test if it moves money.
+- **Mainnet.** Swap `TESTNET` for a mainnet network definition, remove the testnet-only friendbot and DEX top-ups, and have the organisation complete Gaian's real KYC instead of the sandbox data.
+
+## Repository layout
+
+```text
+apps/web/            Next.js app: pages, API routes, service layer, tests
+  src/lib/podium.ts  organisations, runs, approvals, payouts
+  test/security/     regression tests from the audit
+packages/core/       Stellar transactions, signatures, submit
+packages/gaian/      Gaian v2 client, payout checks, test stand-in
+deploy/              systemd unit, nginx site, settings template
+docs/screenshots/    images used in this README
+audit.md             internal security audit
+```
+
+## Limitations
+
+- Stellar testnet only. The demo treasury buys test USDC on the testnet DEX.
+- Bank payouts use Gaian's sandbox: the bank deposit is simulated. The full bank leg was tested against a local stand-in that follows Gaian's documentation. On 2026-12-17, Gaian's sandbox answered every authenticated request with a server error, so it has not yet run against the real sandbox. Until it does, the demo pays Stellar wallets.
+- The organisation's Gaian KYC uses the sandbox's test data. A real organisation would complete Gaian's own KYC.
+- The server holds each run account's key, so whoever runs the server must be trusted for open runs. The signers fund that account with the approved total only, and it is merged away when the run closes.
+- Rate limits are kept in memory, one set per server process.
+- A treasury can only be registered with a signature from the key that created it.
+- Not audited by a third party. It was internally audited by its developer; see [audit.md](audit.md).
+
+## Research and references
+
+1. "Stellar Disbursement Platform", Stellar developer docs, read 2026-12-17. https://developers.stellar.org/docs/platforms/stellar-disbursement-platform
+2. Gaian v2 API documentation (authentication, payments, KYC, webhooks), read 2026-12-16. https://developer.gaian.network
+3. SEP-7, "URI Scheme to facilitate delegated signing", Stellar Ecosystem Proposals, read 2026-12-17. https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md
+
+## Credits and licence
+
+- Fonts: IBM Plex Sans and IBM Plex Mono (IBM), and Newsreader (Production Type), all under the SIL Open Font License, self-hosted through Fontsource.
+- Libraries: Next.js and React (MIT), @stellar/stellar-sdk and @stellar/freighter-api (Apache-2.0), jsQR (Apache-2.0), qrcode (MIT), PGlite (Apache-2.0 and PostgreSQL licence), postgres (Unlicense), zod (MIT).
+- The logo and icons were drawn for Podium.
+- Podium is released under the [MIT licence](LICENSE).
