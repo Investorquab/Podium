@@ -38,7 +38,9 @@ Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaia
 
 ## Why this exists
 
-Hackathon organisers, grant programmes and teams with contributors abroad pay people in many countries. The money often arrives weeks late, or by a route that doesn't work in the recipient's country. Sometimes it needs a wallet or an exchange before it is usable, and one person can usually move it alone. Team prizes are paid as one lump sum to one member.
+Hackathon organisers, grant programmes and teams with contributors abroad pay people in many countries. Winners report waiting a long time for the money. In July 2026 the parent of a young winner in Argentina wrote that awards from a May hackathon "haven't arrived yet" [4]. In August 2022 a DFINITY forum post said that after 40 days "not a single winning team has been awarded their Supernova prize money"; most were paid later that month [5]. In February 2024 a Safe forum post said winners of an October 2023 hackathon "have yet to receive their well-deserved prize money" [6].
+
+Paying the wrong account is a risk too. The FBI's IC3 reported that losses from direct-deposit change requests rose "more than 815 percent" between January 2018 and June 2019 [7]. In Podium each person enters their own payout details through a private link, and no single signer can move the treasury's money.
 
 Stellar's own bulk-payment tool, the Stellar Disbursement Platform, "is a tool built for organizations to make bulk payments to a group of recipients over the Stellar network" [1]. It pays wallets. Podium pays people at their bank, in their own currency, through Gaian. The approvals are on-chain signatures by the organisation's own signers, not a role in a database.
 
@@ -201,6 +203,10 @@ audit.md             internal security audit
 1. "Stellar Disbursement Platform", Stellar developer docs, read 2026-12-17. https://developers.stellar.org/docs/platforms/stellar-disbursement-platform
 2. Gaian v2 API documentation (authentication, payments, KYC, webhooks), read 2026-12-16. https://developer.gaian.network
 3. SEP-7, "URI Scheme to facilitate delegated signing", Stellar Ecosystem Proposals, read 2026-12-17. https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0007.md
+4. "Vercel Hackathon 05/2026 Awards. They haven't arrived yet", Vercel Community, 7 July 2026, read 2026-12-17. https://community.vercel.com/t/vercel-hackathon-05-2026-awards-they-havent-arrived-yet-mendoza-argentina/45333
+5. "40 days since Supernova and DFINITY still has not paid prizes", DFINITY developer forum, 10 August 2022, read 2026-12-17. https://forum.dfinity.org/t/40-days-since-supernova-and-dfinity-still-has-not-paid-prizes-to-any-of-the-winners-edit-resolved-as-of-late-august/14786
+6. "Revisiting the prize distribution process of hackathon", Safe community forum, 8 February 2024, read 2026-12-17. https://forum.safe.global/t/revisiting-the-prize-distribution-process-of-hackathon-a-call-for-simplification-and-transparency/4721
+7. Public Service Announcement I-091019-PSA, FBI Internet Crime Complaint Center, 10 September 2019, read 2026-12-17. https://www.ic3.gov/PSA/2019/PSA190910
 
 ## Credits and licence
 

@@ -65,19 +65,19 @@ async function proof() {
 
 const QUOTES = [
   {
-    text: "Awards \u201chaven\u2019t arrived yet\u201d, weeks after the results.",
-    who: "Hackathon winner in Argentina, Vercel community forum, 2026",
+    text: "Awards \u201chaven\u2019t arrived yet\u201d, two months after a hackathon in Mendoza.",
+    who: "Parent of a 10-year-old winner in Argentina, Vercel community, July 2026",
     href: "https://community.vercel.com/t/vercel-hackathon-05-2026-awards-they-havent-arrived-yet-mendoza-argentina/45333",
   },
   {
-    text: "Prize payouts \u201ccan take up to 60 days (and sometimes even more)\u201d.",
-    who: "monday.com community, on Devpost payouts",
-    href: "https://community.monday.com/t/hackathon-prizes/13240",
+    text: "After 40 days, \u201cnot a single winning team has been awarded their Supernova prize money\u201d.",
+    who: "DFINITY developer forum, August 2022; most winners were paid later that month",
+    href: "https://forum.dfinity.org/t/40-days-since-supernova-and-dfinity-still-has-not-paid-prizes-to-any-of-the-winners-edit-resolved-as-of-late-august/14786",
   },
   {
-    text: "Teams split across countries get one lump sum: one member takes it all, and the tax.",
-    who: "ETHDenver and GovHack payout rules, itch.io jam thread",
-    href: "https://itch.io/jam/pizza-jam-pizza-prize-12/topic/3886161/how-are-the-prizes-split-if-there-are-multiple-members",
+    text: "October\u2019s winners \u201chave yet to receive their well-deserved prize money as of February\u201d.",
+    who: "Safe community forum, on a 2023 hackathon, February 2024",
+    href: "https://forum.safe.global/t/revisiting-the-prize-distribution-process-of-hackathon-a-call-for-simplification-and-transparency/4721",
   },
 ];
 
@@ -138,7 +138,7 @@ export default async function Home() {
       </section>
 
       <section className="wrap" style={{ padding: "40px 24px" }}>
-        <h2 style={{ marginBottom: 20 }}>Why prize and grant money arrives late</h2>
+        <h2 style={{ marginBottom: 20 }}>When prize money comes late</h2>
         <div
           style={{
             display: "grid",
