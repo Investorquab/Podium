@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+
+# Run scripts the same way on Windows, where cmd.exe cannot set PODIUM_LIVE=1 inline.
+shellEmulator: true
