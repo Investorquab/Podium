@@ -276,7 +276,7 @@ p {
 /* Signature strip: the signature element of direction A */
 .sigs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 20px;
   padding: 18px 24px 22px;
   border-top: 1px solid var(--rule);

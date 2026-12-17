@@ -88,7 +88,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           Demo organisation on Stellar testnet.{" "}
           {bankReady(org)
             ? "Bank deposits are simulated by Gaian's sandbox; every Stellar transaction below is real and linked."
-            : "Every Stellar transaction below is real and linked. Bank payouts are off on this server, so each person is paid as a claimable balance to a Stellar wallet."}
+            : "Every Stellar transaction below is real and linked. Bank payouts through Gaian are not available on this server right now, so each person is paid as a claimable balance to a Stellar wallet."}
         </p>
       ) : null}
       <div className="grid-2">
