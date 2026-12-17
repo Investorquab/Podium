@@ -1,0 +1,26 @@
+[Unit]
+Description=Podium (Next.js) on Stellar testnet
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=podium
+Group=podium
+WorkingDirectory=/opt/podium/apps/web
+EnvironmentFile=/etc/podium/podium.env
+Environment=NODE_ENV=production
+# Listen on localhost only: nginx in front appends the client address to
+# X-Forwarded-For, which the rate limiter relies on.
+ExecStart=/usr/bin/node /opt/podium/apps/web/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/podium /opt/podium/apps/web/.next/cache
+
+[Install]
+WantedBy=multi-user.target
