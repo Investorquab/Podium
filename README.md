@@ -2,23 +2,25 @@
 
 **Payout runs for prizes, grants and contributor payments, approved by two of your signers on Stellar and paid to each person's bank or wallet.**
 
+**Live:** https://podium.185-7-81-139.sslip.io · **Try it:** https://podium.185-7-81-139.sslip.io/demo
+
 An organisation keeps its USDC in a Stellar account that needs two of its signers to move money. A payout run lists who gets what. Once two signers sign, the run's own payout account is funded with exactly the approved total. Each person is then paid through their own claim link: to the bank QR they upload, through Gaian, or to a Stellar wallet as a claimable balance.
 
 Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaian" challenge. It runs on Stellar testnet, and bank payouts use Gaian's sandbox, where the bank deposit is simulated.
 
 ![Podium's landing page with a live demo run signed by two of three signers](docs/screenshots/landing.png)
 
-|                      |                                                                                                                                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network              | Stellar testnet                                                                                                                                                                                                 |
-| Stellar features     | Native multisig (master key off, 2 of 3), SEP-7 signing links, Freighter, a payout account per run with sponsored reserves, claimable balances with a reclaim deadline, time bounds, account merge              |
-| Gaian (v2)           | HMAC-signed API: users, KYC with sandbox test data, parse bank QR, quote, order, verify, status, webhook                                                                                                        |
-| Demo treasury        | [GA56IF…LPIAMC](https://stellar.expert/explorer/testnet/account/GA56IF35CKKMGFK5I2INLPXTBH7RYAY3W6QHMYJ23TF7C2GRBCLPIAMC) on Stellar Expert                                                                     |
-| A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/0381f0c0f86e5b1ef4ea616b19bc896e83e115015ba42e2a83ff5e8481e04e08): one payment of the approved total from the treasury, signed by two of three |
-| Judge path, measured | Open the demo 0.25 s, sign to funded 4.4 s, all four payouts out 47 s (local production build, testnet, 2026-12-16)                                                                                             |
-| Tests                | 50 unit tests (core 23, Gaian client 15, web 12); 6 web tests and 2 core tests on Stellar testnet                                                                                                               |
-| Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                    |
-| Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                   |
+|                      |                                                                                                                                                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network              | Stellar testnet                                                                                                                                                                                                   |
+| Stellar features     | Native multisig (master key off, 2 of 3), SEP-7 signing links, Freighter, a payout account per run with sponsored reserves, claimable balances with a reclaim deadline, time bounds, account merge                |
+| Gaian (v2)           | HMAC-signed API: users, KYC with sandbox test data, parse bank QR, quote, order, verify, status, webhook                                                                                                          |
+| Demo treasury        | [GCFDFX…4NIV2J](https://stellar.expert/explorer/testnet/account/GCFDFXAULXEBYMSIYHYGUH2RILK3R5YXVIQE4CZ4FOX3TUG7BN4NIV2J) on Stellar Expert                                                                       |
+| A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/1d3be1933f3e46aa3cc2f03865627f11f5a786a1d7bcece2a1f19cf31da98360): one payment of the approved 26 USDC from the treasury, signed by two of three |
+| Judge path, measured | Open the demo 2.7 s, sign to funded 14.8 s, four payouts out 52 s after signing, your own claim paid 7.8 s after you submit it (live site, testnet, one run on 2026-12-17)                                        |
+| Tests                | 53 unit tests (core 23, Gaian client 15, web 15); 6 web tests and 2 core tests on Stellar testnet                                                                                                                 |
+| Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                      |
+| Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                     |
 
 ## Contents
 
@@ -46,7 +48,7 @@ Stellar's own bulk-payment tool, the Stellar Disbursement Platform, "is a tool b
 
 ## Try it in a minute
 
-1. Open the site and choose **Open the demo run**. The demo organisation's CEO has already signed a run of five lines.
+1. Open [the live site](https://podium.185-7-81-139.sslip.io) and choose **Open the demo run**. The demo organisation's CEO has already signed a run of five lines.
 2. Choose **Sign as approver 2**. The network funds the run's payout account with the exact total, and Podium pays each line. Every transaction links to Stellar Expert.
 3. Open **your claim link**, ideally on a phone, and add a bank QR or a Stellar address. Your line is paid the same way.
 
@@ -167,7 +169,7 @@ pnpm --filter @podium/gaian test:live
 
 ## Deploy
 
-See [deploy/README.md](deploy/README.md): one Node process with its database on disk, behind nginx and HTTPS, run by systemd.
+See [deploy/README.md](deploy/README.md): one Node process with its database on disk, behind nginx or Caddy with HTTPS, run by systemd.
 
 ## Extend it
 
@@ -191,7 +193,7 @@ audit.md             internal security audit
 ## Limitations
 
 - Stellar testnet only. The demo treasury buys test USDC on the testnet DEX.
-- Bank payouts use Gaian's sandbox: the bank deposit is simulated. The full bank leg was tested against a local stand-in that follows Gaian's documentation. On 2026-12-17, Gaian's sandbox answered every authenticated request with a server error, so it has not yet run against the real sandbox. Until it does, the demo pays Stellar wallets.
+- Bank payouts use Gaian's sandbox: the bank deposit is simulated. The full bank leg was tested against a local stand-in that follows Gaian's documentation. On 2026-12-17, Gaian's sandbox answered every request that carried a key with a server error, so it has not yet run against the real sandbox. Until the sandbox answers, the live demo pays Stellar wallets; the server tries again every 5 minutes and switches to bank payouts by itself.
 - The organisation's Gaian KYC uses the sandbox's test data. A real organisation would complete Gaian's own KYC.
 - The server holds each run account's key, so whoever runs the server must be trusted for open runs. The signers fund that account with the approved total only, and it is merged away when the run closes.
 - Rate limits are kept in memory, one set per server process.
