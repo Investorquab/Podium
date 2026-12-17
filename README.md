@@ -49,4 +49,4 @@ pnpm --filter @podium/web test:live
 - Stellar testnet only.
 - Bank payouts go through Gaian's sandbox; no real bank transfer happens.
 - The server holds each run's payout key. The signers fund that account with the run's approved total only, and it is merged away when the run closes.
-- Not audited by a third party.
+- Not audited by a third party. It was internally audited by its developer; see [audit.md](audit.md) for what was attacked, found and fixed.
