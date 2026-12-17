@@ -32,17 +32,43 @@ export function sameOrigin(req: Request): boolean {
   }
 }
 
-/** Small in-memory limiter: enough to stop a burst from one client on one instance. */
-const hits = new Map<string, number[]>();
+/**
+ * Small in-memory limiter: enough to stop a burst from one client on one
+ * instance. When the table is full it drops expired and quiet keys first and
+ * never a key that is over its limit, so flooding it with new keys does not
+ * reset anyone's count.
+ */
+const MAX_KEYS = 5000;
+const hits = new Map<string, { times: number[]; max: number; windowMs: number }>();
 export function limited(key: string, max: number, windowMs: number): boolean {
   const now = Date.now();
-  const list = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  list.push(now);
-  hits.set(key, list);
-  if (hits.size > 5000) hits.clear();
-  return list.length > max;
+  const times = (hits.get(key)?.times ?? []).filter((t) => now - t < windowMs);
+  times.push(now);
+  hits.delete(key);
+  hits.set(key, { times, max, windowMs });
+  if (hits.size > MAX_KEYS) prune(now);
+  return times.length > max;
 }
 
+function prune(now: number) {
+  for (const [k, e] of hits) {
+    if (hits.size <= MAX_KEYS * 0.9) return;
+    const live = e.times.filter((t) => now - t < e.windowMs).length;
+    if (live <= e.max) hits.delete(k);
+  }
+}
+
+/**
+ * Who is asking. X-Forwarded-For is a list the client can start itself; only
+ * the entries added by our own proxy can be trusted, and that proxy appends
+ * the address it saw last. On Vercel its own headers, which a client cannot
+ * override, come first; elsewhere they could be forged and are ignored.
+ */
 export function clientKey(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  if (process.env.VERCEL) {
+    const own = req.headers.get("x-vercel-forwarded-for") ?? req.headers.get("x-real-ip");
+    if (own?.trim()) return own.split(",")[0]?.trim() as string;
+  }
+  const xff = req.headers.get("x-forwarded-for");
+  return xff?.split(",").at(-1)?.trim() || "local";
 }
