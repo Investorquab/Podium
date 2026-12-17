@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { demoRunForJudge } from "@/lib/demo";
-import { clientKey, limited } from "@/lib/http";
+import { clientKey, limited, redirectTo } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     return new NextResponse("Too many demo runs; wait a minute.", { status: 429 });
   try {
     const id = await demoRunForJudge();
-    return NextResponse.redirect(new URL(`/r/${id}`, req.url), 303);
+    return redirectTo(`/r/${id}`);
   } catch (e) {
     console.error(e);
     return new NextResponse(

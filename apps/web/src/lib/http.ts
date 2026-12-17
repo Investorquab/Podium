@@ -9,6 +9,14 @@ export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
+/**
+ * Redirect within the site. The Location is a path, not a full URL: behind a
+ * proxy `req.url` holds the server's own address (localhost), not the site's.
+ */
+export function redirectTo(path: `/${string}`) {
+  return new NextResponse(null, { status: 303, headers: { Location: path } });
+}
+
 /** Turn known errors into clear answers; never leak internals. */
 export function fail(e: unknown) {
   if (e instanceof UserError) return json({ error: e.message }, e.status);
