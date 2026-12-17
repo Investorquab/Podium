@@ -1,6 +1,6 @@
 import "server-only";
-import { friendbot, horizon, TESTNET } from "@podium/core";
-import { Keypair } from "@stellar/stellar-sdk";
+import { friendbot, horizon, submit, TESTNET } from "@podium/core";
+import { Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { requireEnv } from "./env";
 
 export const net = TESTNET;
@@ -14,10 +14,34 @@ export async function ensureOperator(): Promise<Keypair> {
   const op = operator();
   try {
     await horizon(net).loadAccount(op.publicKey());
+    await refillXlm(op.publicKey(), 1000);
   } catch {
     await friendbot(op.publicKey());
   }
   return op;
+}
+
+/**
+ * Testnet only: when an account runs low on XLM, open a fresh account with
+ * friendbot and merge it in. Friendbot funds each account once, so this is
+ * how a long-running demo keeps its treasury and operator stocked.
+ */
+export async function refillXlm(accountId: string, min: number): Promise<void> {
+  const acc = await horizon(net).loadAccount(accountId);
+  const xlm = Number(acc.balances.find((b) => b.asset_type === "native")?.balance ?? 0);
+  if (xlm >= min) return;
+  const donor = Keypair.random();
+  await friendbot(donor.publicKey());
+  const tx = new TransactionBuilder(await horizon(net).loadAccount(donor.publicKey()), {
+    fee: "1000",
+    networkPassphrase: net.passphrase,
+  })
+    .addOperation(Operation.accountMerge({ destination: accountId }))
+    .setTimeout(120)
+    .build();
+  tx.sign(donor);
+  const r = await submit(net, tx);
+  if (!r.ok) throw new Error(`Could not refill ${accountId}: ${r.message}`);
 }
 
 export interface OnChainTreasury {

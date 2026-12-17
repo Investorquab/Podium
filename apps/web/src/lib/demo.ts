@@ -27,7 +27,7 @@ import {
   payReadyLines,
   UserError,
 } from "./podium";
-import { net } from "./stellar";
+import { net, refillXlm } from "./stellar";
 
 const ROLES = [
   { role: "CEO", name: "Marta Ortiz" },
@@ -122,6 +122,7 @@ async function connectDemoBank(org: Org): Promise<Org> {
 
 /** Keep the demo treasury stocked: the demo signers buy test USDC with the treasury's test XLM. */
 async function topUp(org: Org) {
+  await refillXlm(org.treasury, 3000);
   if (Number(await usdcBalance(net, org.treasury)) >= 60) return;
   const [ceo, admin] = demoKeys() as [Keypair, Keypair];
   const tx = new TransactionBuilder(await horizon(net).loadAccount(org.treasury), {
@@ -252,11 +253,38 @@ async function seedHistory(org: Org) {
 }
 
 /** Sign a demo run as approver 2 (Admin). Only ever for the demo organisation. */
-export async function demoSign(runId: string) {
+/**
+ * Demo payouts per hour, whoever signs them. Each one spends the demo
+ * treasury's test USDC and locks operator XLM, so without a cap one script
+ * could empty the demo for everyone.
+ */
+export const DEMO_RUNS_PER_HOUR = 20;
+
+let signing: Promise<unknown> = Promise.resolve();
+
+/** One demo signature at a time, so parallel requests cannot pass the cap together. */
+export function demoSign(runId: string) {
+  const next = signing.then(() => signDemoRun(runId));
+  signing = next.catch(() => undefined);
+  return next;
+}
+
+async function signDemoRun(runId: string) {
   const run = await getRun(runId);
   if (!run) throw new UserError("Run not found", 404);
   const org = await getOrg(run.org_id);
   if (!org?.is_demo) throw new UserError("Demo signing only works on the demo organisation", 403);
+  const [{ n }] = (await (
+    await db()
+  ).query<{ n: number }>(
+    "select count(*)::int as n from events where org_id=$1 and kind='run.funded' and created_at > now() - interval '1 hour'",
+    [org.id],
+  )) as [{ n: number }];
+  if (n >= DEMO_RUNS_PER_HOUR)
+    throw new UserError(
+      `The demo has paid out ${n} runs in the last hour, its limit for testnet funds. This run stays ready: sign it in a few minutes, or open the organisation to see earlier runs and their payouts.`,
+      429,
+    );
   const admin = demoKeys()[1] as Keypair;
   const env = TransactionBuilder.fromXDR(run.fund_xdr, net.passphrase);
   env.sign(admin);
