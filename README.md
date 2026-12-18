@@ -10,17 +10,18 @@ Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaia
 
 ![Podium's landing page with a live demo run signed by two of three signers](docs/screenshots/landing.png)
 
-|                      |                                                                                                                                                                                                                   |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network              | Stellar testnet                                                                                                                                                                                                   |
-| Stellar features     | Native multisig (master key off, 2 of 3), SEP-7 signing links, Freighter, a payout account per run with sponsored reserves, claimable balances with a reclaim deadline, time bounds, account merge                |
-| Gaian (v2)           | HMAC-signed API: users, KYC with sandbox test data, parse bank QR, quote, order, verify, status, webhook                                                                                                          |
-| Demo treasury        | [GCFDFX…4NIV2J](https://stellar.expert/explorer/testnet/account/GCFDFXAULXEBYMSIYHYGUH2RILK3R5YXVIQE4CZ4FOX3TUG7BN4NIV2J) on Stellar Expert                                                                       |
-| A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/1d3be1933f3e46aa3cc2f03865627f11f5a786a1d7bcece2a1f19cf31da98360): one payment of the approved 26 USDC from the treasury, signed by two of three |
-| Judge path, measured | Open the demo 2.7 s, sign to funded 14.8 s, four payouts out 52 s after signing, your own claim paid 7.8 s after you submit it (live site, testnet, one run on 2026-12-17)                                        |
-| Tests                | 53 unit tests (core 23, Gaian client 15, web 15); 6 web tests and 2 core tests on Stellar testnet                                                                                                                 |
-| Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                      |
-| Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                     |
+|                      |                                                                                                                                                                                                                                                    |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network              | Stellar testnet                                                                                                                                                                                                                                    |
+| Stellar features     | Native multisig (master key off, 2 of 3), SEP-7 signing links, Freighter, a payout account per run with sponsored reserves, claimable balances with a reclaim deadline, time bounds, account merge                                                 |
+| Gaian (v2)           | HMAC-signed API: users, KYC with sandbox test data, parse bank QR, quote, order, verify, status, webhook                                                                                                                                           |
+| Demo treasury        | [GCFDFX…4NIV2J](https://stellar.expert/explorer/testnet/account/GCFDFXAULXEBYMSIYHYGUH2RILK3R5YXVIQE4CZ4FOX3TUG7BN4NIV2J) on Stellar Expert                                                                                                        |
+| A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/2b6aa2972908eb6a1701eb6ca2426d4c290dd8064fe5823491941390f8d6136f): one payment of the approved 26 USDC from the treasury, signed by two of three                                  |
+| A bank payout        | [1 USDC to Gaian](https://stellar.expert/explorer/testnet/tx/30002f8b83a21c5697a331754a7be34b565ef1f21cc308e22d2d12a8d571e60c) for 20,804 VND to a VietQR, Gaian sandbox order `00777f43-1011-4644-916d-1cc324929141`, status completed            |
+| Judge path, measured | Open the demo 1.9 s, sign to funded 25.6 s, four payouts (three to banks through Gaian) out within 34 s of signing, your own bank QR claim paid within 18 s of submitting it (live site, Stellar testnet and Gaian sandbox, one run on 2026-12-18) |
+| Tests                | 53 unit tests (core 23, Gaian client 15, web 15); 6 web tests and 2 core tests on Stellar testnet; the Gaian sandbox test (KYC, quote, order, Stellar payment, completed) passed on 2026-12-18                                                     |
+| Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                                                       |
+| Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                                                      |
 
 ## Contents
 
@@ -193,8 +194,8 @@ audit.md             internal security audit
 ## Limitations
 
 - Stellar testnet only. The demo treasury buys test USDC on the testnet DEX.
-- Bank payouts use Gaian's sandbox: the bank deposit is simulated. The full bank leg was tested against a local stand-in that follows Gaian's documentation. On 2026-12-17, Gaian's sandbox answered every request that carried a key with a server error, so it has not yet run against the real sandbox. Until the sandbox answers, the live demo pays Stellar wallets; the server tries again every 5 minutes and switches to bank payouts by itself.
-- The organisation's Gaian KYC uses the sandbox's test data. A real organisation would complete Gaian's own KYC.
+- Bank payouts use Gaian's sandbox: the bank deposit is simulated. Everything up to it is real: Gaian's sandbox parses the QR, quotes, places the order and marks it completed, and the USDC payment to Gaian is a real Stellar testnet transaction.
+- The organisation's Gaian KYC uses the sandbox's test data, as a payer from Singapore: Gaian does not let Vietnamese nationals pay Vietnamese QRs. A real organisation would complete Gaian's own KYC.
 - The server holds each run account's key, so whoever runs the server must be trusted for open runs. The signers fund that account with the approved total only, and it is merged away when the run closes.
 - Rate limits are kept in memory, one set per server process.
 - A treasury can only be registered with a signature from the key that created it.

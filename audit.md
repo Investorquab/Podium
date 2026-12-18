@@ -91,7 +91,7 @@ The check also found a fault that was not a security hole: behind a proxy, `/dem
 ## Not tested, and what we trust
 
 - **The live site was checked, not fully attacked.** "Live check" lists what was repeated there. The other attacks ran on the local build only.
-- **Gaian's sandbox was down during the audit.** On 2026-12-17 it answered every request carrying a key, even an invented one, with a server error. Gaian was tested against a local stand-in that follows its documentation; bank payouts through the real sandbox still need to be run.
+- **Gaian was tested against a local stand-in during the audit.** On 2026-12-17 the sandbox answered our requests with server errors; Gaian later said the key in use was a production key. With a sandbox key, on 2026-12-18, the live sandbox test and the live demo paid bank QRs end to end (orders completed), and the order-transaction check above ran on every real Gaian order before Podium signed it. Two findings from that run were bugs in our test data, not security issues, and are fixed: Gaian refuses Vietnamese nationals paying Vietnamese QRs, and each KYC needs its own passport number.
 - **Trusted, not tested:** the Stellar network and Horizon, Gaian, the Freighter wallet and the user's own device.
 - **Rate limits are per server instance.** On a platform that runs several instances, each keeps its own counts.
 - **The demo's hourly cap can be used up by one person,** after which judges wait up to an hour to sign (they can still look at earlier runs).
