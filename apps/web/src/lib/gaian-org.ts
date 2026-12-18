@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes } from "node:crypto";
 import { gaian } from "./gaian";
 import { getOrg, setGaianUser, UserError } from "./podium";
 
@@ -6,7 +7,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Sandbox only: register the organisation as a Gaian payer and pass KYC
- * with Gaian's test data. In production the organisation would complete
+ * with Gaian's test data. The payer is a foreign organisation: Gaian
+ * refuses Vietnamese nationals paying in Vietnam (403 ERR_COUNTRY_BLOCKED),
+ * and each KYC needs its own passport number (409 otherwise). In production the organisation would complete
  * Gaian's hosted KYC (and KYB above the self-serve limit) instead.
  */
 export async function connectGaianSandbox(orgId: string) {
@@ -22,13 +25,13 @@ export async function connectGaianSandbox(orgId: string) {
     firstName: "Podium",
     lastName: "Sandbox Payer",
     dateOfBirth: "1990-01-01",
-    nationality: "VN",
+    nationality: "SG",
     type: "PASSPORT",
-    nationalId: "C1234567",
+    nationalId: `P${randomBytes(5).toString("hex").toUpperCase()}`,
     expiryDate: "2031-01-01",
     addressLine1: "1 Test Street",
-    city: "Hanoi",
-    countryOfResidence: "VN",
+    city: "Singapore",
+    countryOfResidence: "SG",
     occupation: "OCC3",
   });
   let markets: Record<string, { status: string }> = {};

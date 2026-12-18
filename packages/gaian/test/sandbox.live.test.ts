@@ -77,13 +77,14 @@ describe.skipIf(!key || !secret)("Gaian sandbox", () => {
         firstName: "Test",
         lastName: "Organiser",
         dateOfBirth: "1990-01-01",
-        nationality: "VN",
+        nationality: "SG",
         type: "PASSPORT",
-        nationalId: "C1234567",
+        // Gaian blocks VN nationals paying in VN; passport numbers must be unique.
+        nationalId: `P${Date.now().toString(36).toUpperCase()}`,
         expiryDate: "2030-01-01",
         addressLine1: "1 Test Street",
-        city: "Hanoi",
-        countryOfResidence: "VN",
+        city: "Singapore",
+        countryOfResidence: "SG",
         occupation: "OCC3",
       }),
     );
