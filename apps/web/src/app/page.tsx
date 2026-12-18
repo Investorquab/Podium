@@ -25,6 +25,7 @@ async function heroRun() {
       `select r.id from runs r join orgs o on o.id=r.org_id
        where o.is_demo and r.status in ('funded','closed')
        and exists (select 1 from lines l where l.run_id=r.id and l.status in ('paid','claimable'))
+       and not exists (select 1 from lines l where l.run_id=r.id and l.status = 'failed')
        order by r.created_at desc limit 1`,
     );
     if (!row) return null;

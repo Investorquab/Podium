@@ -31,6 +31,7 @@ import { z } from "zod";
 import { db } from "./db";
 import { gaian } from "./gaian";
 import { decrypt, encrypt, hashToken, newId, newToken, sameHash } from "./secrets";
+import { serial } from "./serial";
 import { ensureOperator, net, readTreasury } from "./stellar";
 
 export class UserError extends Error {
@@ -278,12 +279,15 @@ export async function createRun(orgId: string, raw: unknown) {
   const total = sumAmounts(input.lines.map((l) => l.amount));
   const op = await ensureOperator();
   const payout = Keypair.random();
-  const open = buildOpenRun(await horizon(net).loadAccount(op.publicKey()), {
-    net,
-    payout: payout.publicKey(),
+  // The operator opens every run account: one at a time, or the sequence numbers collide.
+  const opened = await serial("operator", async () => {
+    const open = buildOpenRun(await horizon(net).loadAccount(op.publicKey()), {
+      net,
+      payout: payout.publicKey(),
+    });
+    open.sign(op, payout);
+    return submit(net, open);
   });
-  open.sign(op, payout);
-  const opened = await submit(net, open);
   if (!opened.ok) throw new UserError(`Could not open the payout account: ${opened.message}`, 502);
   const expiresAt = Math.floor(Date.now() / 1000) + input.approvalHours * 3600;
   const d = await db();
@@ -741,8 +745,19 @@ export async function payLine(lineId: string) {
     [lineId],
   );
   if (pre?.run_status !== "funded") return { lineId, status: pre?.status ?? "missing" };
-  const line = await lockLine(lineId, [pre.status === "wallet" ? "wallet" : "confirmed"]);
-  if (!line) return { lineId, status: pre.status };
+  // Payments from one run account go out one at a time (see serial.ts); the line is
+  // locked inside the queue so a queued payout cannot be reset and paid twice.
+  return serial(`payout:${pre.run_id}`, () => payLockedLine(lineId));
+}
+
+async function payLockedLine(lineId: string) {
+  const d = await db();
+  // Either ready state: the recipient may have switched between bank and wallet while queued.
+  const line = await lockLine(lineId, ["confirmed", "wallet"]);
+  if (!line) {
+    const [now] = await d.query<Line>("select status from lines where id=$1", [lineId]);
+    return { lineId, status: now?.status ?? "missing" };
+  }
   const run = (await getRun(line.run_id)) as Run;
   const org = (await getOrg(run.org_id)) as Org;
   const payout = Keypair.fromSecret(decrypt((await payoutSecret(run.id)) as string));
@@ -985,7 +1000,12 @@ export async function retryLine(lineId: string) {
 
 /* ---------- Closing ---------- */
 
-export async function closeRun(runId: string) {
+export function closeRun(runId: string) {
+  // Closing sends from the run account too, so it waits for payouts in flight.
+  return serial(`payout:${runId}`, () => closeRunNow(runId));
+}
+
+async function closeRunNow(runId: string) {
   const run = await getRun(runId);
   if (!run) throw new UserError("Run not found", 404);
   if (run.status !== "funded") throw new UserError(`A ${run.status} run cannot be closed`, 409);

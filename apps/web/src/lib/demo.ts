@@ -176,11 +176,13 @@ async function waitingDemoRun(): Promise<string | null> {
   return recent?.id ?? null;
 }
 
-let creatingRun: Promise<string> | null = null;
+// Shared by every route in this process (Next.js may load this module once per route).
+const shared = globalThis as unknown as { podiumCreatingRun?: Promise<string> | null };
 
 /** One run at a time: two judges arriving together share the new run. */
 function newJudgeRun(): Promise<string> {
-  creatingRun ??= (async () => {
+  if (shared.podiumCreatingRun) return shared.podiumCreatingRun;
+  const creating = (async () => {
     const org = await demoOrg();
     await topUp(org);
     return prepareRun(
@@ -196,9 +198,10 @@ function newJudgeRun(): Promise<string> {
       1,
     );
   })().finally(() => {
-    creatingRun = null;
+    shared.podiumCreatingRun = null;
   });
-  return creatingRun;
+  shared.podiumCreatingRun = creating;
+  return creating;
 }
 
 /** Create a demo run with recipient details filled in and the CEO's signature on it. */
