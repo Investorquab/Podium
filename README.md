@@ -1,12 +1,14 @@
 # Podium
 
+[![check](https://github.com/Investorquab/Podium/actions/workflows/check.yml/badge.svg)](https://github.com/Investorquab/Podium/actions/workflows/check.yml)
+
 **Payout runs for prizes, grants and contributor payments, approved by two of your signers on Stellar and paid to each person's bank or wallet.**
 
 **Live:** https://podium.185-7-81-139.sslip.io · **Try it:** https://podium.185-7-81-139.sslip.io/demo
 
 An organisation keeps its USDC in a Stellar account that needs two of its signers to move money. A payout run lists who gets what. Once two signers sign, the run's own payout account is funded with exactly the approved total. Each person is then paid through their own claim link: to the bank QR they upload, through Gaian, or to a Stellar wallet as a claimable balance.
 
-Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaian" challenge. It runs on Stellar testnet, and bank payouts use Gaian's sandbox, where the bank deposit is simulated.
+Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaian" challenge. It runs on Stellar testnet, and bank payouts use Gaian's sandbox, where the bank deposit is simulated. The site is in English, Vietnamese, Portuguese and Spanish.
 
 ![Podium's landing page with a live demo run signed by two of three signers](docs/screenshots/landing.png)
 
@@ -19,13 +21,14 @@ Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaia
 | A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/2b6aa2972908eb6a1701eb6ca2426d4c290dd8064fe5823491941390f8d6136f): one payment of the approved 26 USDC from the treasury, signed by two of three                                  |
 | A bank payout        | [1 USDC to Gaian](https://stellar.expert/explorer/testnet/tx/30002f8b83a21c5697a331754a7be34b565ef1f21cc308e22d2d12a8d571e60c) for 20,804 VND to a VietQR, Gaian sandbox order `00777f43-1011-4644-916d-1cc324929141`, status completed            |
 | Judge path, measured | Open the demo 1.9 s, sign to funded 25.6 s, four payouts (three to banks through Gaian) out within 34 s of signing, your own bank QR claim paid within 18 s of submitting it (live site, Stellar testnet and Gaian sandbox, one run on 2026-12-18) |
-| Tests                | 53 unit tests (core 23, Gaian client 15, web 15); 6 web tests and 2 core tests on Stellar testnet; the Gaian sandbox test (KYC, quote, order, Stellar payment, completed) passed on 2026-12-18                                                     |
+| Tests                | 66 unit tests (core 23, Gaian client 15, web 28); 6 web tests and 2 core tests on Stellar testnet; the Gaian sandbox test (KYC, quote, order, Stellar payment, completed) passed on 2026-12-18                                                     |
 | Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                                                       |
 | Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                                                      |
 
 ## Contents
 
 - [Why this exists](#why-this-exists)
+- [See it on the network](#see-it-on-the-network)
 - [Try it in a minute](#try-it-in-a-minute)
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
@@ -47,6 +50,20 @@ Hackathon organisers, grant programmes and teams with contributors abroad pay pe
 Paying the wrong account is a risk too. The FBI's IC3 reported that losses from direct-deposit change requests rose "more than 815 percent" between January 2018 and June 2019 [7]. In Podium each person enters their own payout details through a private link, and no single signer can move the treasury's money.
 
 Stellar's own bulk-payment tool, the Stellar Disbursement Platform, "is a tool built for organizations to make bulk payments to a group of recipients over the Stellar network" [1]. It pays wallets. Podium pays people at their bank, in their own currency, through Gaian. The approvals are on-chain signatures by the organisation's own signers, not a role in a database.
+
+## See it on the network
+
+Every step of one demo run on the live site (run 10, 2026-12-18), as Stellar testnet transactions. Each one is checked as successful on Horizon.
+
+| Step                  | What the transaction does                                                              | Transaction                                                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Open the run          | The operator creates the run's own payout account and sponsors its reserves            | [`f78b6b1c…`](https://stellar.expert/explorer/testnet/tx/f78b6b1c30136d93ed36766324be1339da567269b65efd8aba30a1405657ec62) |
+| Fund, 2 of 3 signed   | One payment of the approved 26 USDC from the multisig treasury into the payout account | [`2b6aa297…`](https://stellar.expert/explorer/testnet/tx/2b6aa2972908eb6a1701eb6ca2426d4c290dd8064fe5823491941390f8d6136f) |
+| Bank payout, Vietnam  | 7.9999613 USDC to Gaian with the order's memo; Gaian paid 201,439 VND to a VietQR      | [`c22de7ae…`](https://stellar.expert/explorer/testnet/tx/c22de7ae0024e6ed194ff70df0a4462e98527d9eb6480ef9ca083d08cc9c9f4e) |
+| Bank payout, Brazil   | USDC to Gaian for a Pix QR of 25.00 BRL                                                | [`45056eb1…`](https://stellar.expert/explorer/testnet/tx/45056eb1b5d6e28aa77c22a46c1dda92bf028aa02241c60879fae8a4aa12dacc) |
+| Wallet payout         | A claimable balance of 5 USDC for a Stellar wallet, reserve sponsored by the operator  | [`a292b95a…`](https://stellar.expert/explorer/testnet/tx/a292b95a42efa83e4d175f259082409d7aca403bf3123b2a51bc9143a0c77eff) |
+| The judge's own claim | 1 USDC to Gaian after the judge confirmed a bank QR on the claim page: 20,804 VND      | [`30002f8b…`](https://stellar.expert/explorer/testnet/tx/30002f8b83a21c5697a331754a7be34b565ef1f21cc308e22d2d12a8d571e60c) |
+| Close a run           | Leftover USDC back to the treasury, then the payout account is merged away (run 1)     | [`b601c0c8…`](https://stellar.expert/explorer/testnet/tx/b601c0c85dba7db20218218ccd4d0b791f8852b17063c34cc43a0ec9d54d6dd4) |
 
 ## Try it in a minute
 
@@ -198,7 +215,8 @@ audit.md             internal security audit
 - Bank payouts use Gaian's sandbox: the bank deposit is simulated. Everything up to it is real: Gaian's sandbox parses the QR, quotes, places the order and marks it completed, and the USDC payment to Gaian is a real Stellar testnet transaction.
 - The organisation's Gaian KYC uses the sandbox's test data, as a payer from Singapore: Gaian does not let Vietnamese nationals pay Vietnamese QRs. A real organisation would complete Gaian's own KYC.
 - The server holds each run account's key, so whoever runs the server must be trusted for open runs. The signers fund that account with the approved total only, and it is merged away when the run closes.
-- Rate limits are kept in memory, one set per server process.
+- Rate limits and the per-account payment queues are kept in memory, so Podium runs as one server process.
+- The pages are translated; error messages that come from the server are still in English.
 - A treasury can only be registered with a signature from the key that created it.
 - Not audited by a third party. It was internally audited by its developer; see [audit.md](audit.md).
 
@@ -217,7 +235,7 @@ Podium is the first working version (an MVP) of a product we intend to keep buil
    - A small pilot: one real prize or grant payout with an organiser who pays people in Gaian's markets.
 4. **Then grow it.**
    - Grants paid in tranches as milestones are approved, CSV import of payees, and repeat runs for regular contributors.
-   - Payout notifications by email or Telegram, and the claim page in the recipients' languages (Vietnamese, Portuguese, Spanish).
+   - Payout notifications by email or Telegram, and more languages for Gaian's other markets (Filipino, Thai, Indonesian).
    - A rate receipt on every bank payout: Gaian's rate next to a market reference rate, so recipients see what they were paid at.
    - A custody option for treasuries that already use an MPC wallet such as Fystack, with its approval policies.
    - Every market Gaian opens (today VN, PH, BR, TH, ID, AR, PE, CO).
