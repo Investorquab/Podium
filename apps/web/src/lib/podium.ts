@@ -601,7 +601,9 @@ export async function previewQr(token: string, qrString: string) {
     return {
       country: info.country,
       provider: info.qrProvider,
-      bankName: info.bankName ?? info.bankBin,
+      // Gaian names no bank for some schemes (a Pix QR has only a key); the
+      // scheme's name stands in, and marks the line as a bank payout.
+      bankName: info.bankName || info.bankBin || qrSchemeName(info.qrProvider),
       holder: info.beneficiaryName,
       accountHint: maskAccount(info.accountNumber),
       qrAmount: info.amount ?? null,
@@ -615,6 +617,18 @@ export async function previewQr(token: string, qrString: string) {
       );
     throw e;
   }
+}
+
+const QR_SCHEMES: Record<string, string> = {
+  vietqr: "VietQR",
+  pix: "Pix",
+  qrph: "QR Ph",
+  promptpay: "PromptPay",
+  qris: "QRIS",
+};
+
+function qrSchemeName(provider: string | null | undefined) {
+  return (provider && QR_SCHEMES[provider.toLowerCase()]) || provider || "Bank QR";
 }
 
 function usdText(amount: string) {
