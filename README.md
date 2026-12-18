@@ -12,18 +12,18 @@ Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaia
 
 ![Podium's landing page with a live demo run signed by two of three signers](docs/screenshots/landing.png)
 
-|                      |                                                                                                                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network              | Stellar testnet                                                                                                                                                                                                                                    |
-| Stellar features     | Native multisig (master key off, 2 of 3), SEP-7 signing links, Freighter, a payout account per run with sponsored reserves, claimable balances with a reclaim deadline, time bounds, account merge                                                 |
-| Gaian (v2)           | HMAC-signed API: users, KYC with sandbox test data, parse bank QR, quote, order, verify, status, webhook                                                                                                                                           |
-| Demo treasury        | [GCFDFX…4NIV2J](https://stellar.expert/explorer/testnet/account/GCFDFXAULXEBYMSIYHYGUH2RILK3R5YXVIQE4CZ4FOX3TUG7BN4NIV2J) on Stellar Expert                                                                                                        |
-| A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/2b6aa2972908eb6a1701eb6ca2426d4c290dd8064fe5823491941390f8d6136f): one payment of the approved 26 USDC from the treasury, signed by two of three                                  |
-| A bank payout        | [1 USDC to Gaian](https://stellar.expert/explorer/testnet/tx/30002f8b83a21c5697a331754a7be34b565ef1f21cc308e22d2d12a8d571e60c) for 20,804 VND to a VietQR, Gaian sandbox order `00777f43-1011-4644-916d-1cc324929141`, status completed            |
-| Judge path, measured | Open the demo 1.9 s, sign to funded 25.6 s, four payouts (three to banks through Gaian) out within 34 s of signing, your own bank QR claim paid within 18 s of submitting it (live site, Stellar testnet and Gaian sandbox, one run on 2026-12-18) |
-| Tests                | 66 unit tests (core 23, Gaian client 15, web 28); 6 web tests and 2 core tests on Stellar testnet; the Gaian sandbox test (KYC, quote, order, Stellar payment, completed) passed on 2026-12-18                                                     |
-| Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                                                       |
-| Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                                                      |
+|                      |                                                                                                                                                                                                                                                                   |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network              | Stellar testnet                                                                                                                                                                                                                                                   |
+| Stellar features     | Native multisig (master key off, 2 of 3), SEP-7 signing links, Freighter, a payout account per run with sponsored reserves, claimable balances with a reclaim deadline, time bounds, account merge; Reflector's SEP-40 FX oracle (read only) for the rate receipt |
+| Gaian (v2)           | HMAC-signed API: users, KYC with sandbox test data, parse bank QR, quote, order, verify, status, webhook                                                                                                                                                          |
+| Demo treasury        | [GCFDFX…4NIV2J](https://stellar.expert/explorer/testnet/account/GCFDFXAULXEBYMSIYHYGUH2RILK3R5YXVIQE4CZ4FOX3TUG7BN4NIV2J) on Stellar Expert                                                                                                                       |
+| A funded demo run    | [funding transaction](https://stellar.expert/explorer/testnet/tx/2b6aa2972908eb6a1701eb6ca2426d4c290dd8064fe5823491941390f8d6136f): one payment of the approved 26 USDC from the treasury, signed by two of three                                                 |
+| A bank payout        | [1 USDC to Gaian](https://stellar.expert/explorer/testnet/tx/30002f8b83a21c5697a331754a7be34b565ef1f21cc308e22d2d12a8d571e60c) for 20,804 VND to a VietQR, Gaian sandbox order `00777f43-1011-4644-916d-1cc324929141`, status completed                           |
+| Judge path, measured | Open the demo 1.9 s, sign to funded 25.6 s, four payouts (three to banks through Gaian) out within 34 s of signing, your own bank QR claim paid within 18 s of submitting it (live site, Stellar testnet and Gaian sandbox, one run on 2026-12-18)                |
+| Tests                | 66 unit tests (core 23, Gaian client 15, web 28); 6 web tests and 2 core tests on Stellar testnet; the Gaian sandbox test (KYC, quote, order, Stellar payment, completed) passed on 2026-12-18                                                                    |
+| Security             | Internally audited, not by a third party: five findings, all fixed, see [audit.md](audit.md)                                                                                                                                                                      |
+| Stack                | Next.js 16, React 19, TypeScript, @stellar/stellar-sdk 17, PGlite or Postgres                                                                                                                                                                                     |
 
 ## Contents
 
@@ -75,18 +75,22 @@ To run your own treasury, choose **Set up a treasury**. It needs three Stellar p
 
 ## What it does
 
-|                                                                                   |                                                                               |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| ![A demo run waiting for the second signature](docs/screenshots/run-awaiting.png) | ![The same run funded, with four payouts sent](docs/screenshots/run-paid.png) |
-| A run waits for the second signature.                                             | Funded with one payment; each line paid from the run's own account.           |
-| ![The claim page on a phone](docs/screenshots/claim-phone.png)                    | ![The organisation's ledger](docs/screenshots/ledger.png)                     |
-| A recipient's claim page on a phone.                                              | The ledger: who signed, what was paid, with links.                            |
+|                                                                                                  |                                                                               |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| ![A demo run waiting for the second signature](docs/screenshots/run-awaiting.png)                | ![The same run funded, with four payouts sent](docs/screenshots/run-paid.png) |
+| A run waits for the second signature.                                                            | Funded with one payment; each line paid from the run's own account.           |
+| ![The claim page on a phone](docs/screenshots/claim-phone.png)                                   | ![The organisation's ledger](docs/screenshots/ledger.png)                     |
+| A recipient's claim page on a phone.                                                             | The ledger: who signed, what was paid, with links.                            |
+| ![The paid claim page in Vietnamese, with the rate receipt](docs/screenshots/claim-phone-vi.png) |                                                                               |
+| The same claim page in Vietnamese once paid: bank, amount in dong and the rate receipt.          |                                                                               |
 
 - **Treasury wizard.** Creates a Stellar account with your signers and threshold, then switches its own key off, so only the signers can move money. Podium checks the rule before anything happens: one person can never move money alone.
 - **Payout runs.** A list of names and amounts, with team prizes split exactly. Each run gets a payout account opened for it alone. The signers approve one payment of the exact total, and it expires if they don't sign in time.
 - **Signing.** Signers sign in Freighter, or with any wallet that reads SEP-7 links or QR codes. Podium counts each signer once and checks every signature against the ledger.
 - **Claim links.** Each person adds their own payout details through a private link: a bank QR (VietQR, Pix and others that Gaian reads), or a Stellar address. Podium shows the bank and the account holder before they confirm.
 - **Bank payouts through Gaian.** Podium quotes the payout within the line's USDC budget, places the order, and checks that the transaction Gaian returns pays exactly the order before signing it. Then it follows the order to completion.
+- **A rate receipt on every bank payout.** The recipient's page and the run page show what Gaian paid per USDC, fees included. Where Reflector's FX oracle lists the currency (BRL, PHP, ARS, COP, PEN), they also show the market rate at the moment of the quote and the difference: on the live demo, a Pix payout got 5.2182 BRL per USDC against Reflector's 5.7082, or -8.6%. Reflector has no VND price, so Vietnamese payouts say there is no market reference instead of showing an invented one.
+- **Four languages.** English, Vietnamese, Portuguese and Spanish, switched next to the testnet badge; the first visit follows the browser's language.
 - **Wallet payouts.** A claimable balance that only the recipient can claim until the deadline. After that, the treasury can take it back.
 - **Closing a run.** Leftover USDC goes back to the treasury, and the payout account is merged away.
 
@@ -236,7 +240,6 @@ Podium is the first working version (an MVP) of a product we intend to keep buil
 4. **Then grow it.**
    - Grants paid in tranches as milestones are approved, CSV import of payees, and repeat runs for regular contributors.
    - Payout notifications by email or Telegram, and more languages for Gaian's other markets (Filipino, Thai, Indonesian).
-   - A rate receipt on every bank payout: Gaian's rate next to a market reference rate, so recipients see what they were paid at.
    - A custody option for treasuries that already use an MPC wallet such as Fystack, with its approval policies.
    - Every market Gaian opens (today VN, PH, BR, TH, ID, AR, PE, CO).
 
