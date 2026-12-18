@@ -40,6 +40,7 @@ export const vi: Dict = {
     fundedSent: "Đã nạp tiền · đã gửi {sent}/{lines}",
   },
   sheet: {
+    judge: "Bạn, giám khảo",
     run: "Đợt {n}",
     totalApproved: "Tổng đã duyệt",
     walletMark: "Ví Stellar",

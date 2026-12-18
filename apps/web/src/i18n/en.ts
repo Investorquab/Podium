@@ -38,6 +38,7 @@ export const en = {
     fundedSent: "Funded · {sent} of {lines} sent",
   },
   sheet: {
+    judge: "You, the judge",
     run: "Run {n}",
     totalApproved: "Total approved",
     walletMark: "Stellar wallet",

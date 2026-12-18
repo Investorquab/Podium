@@ -1,3 +1,4 @@
+import { DEMO_JUDGE } from "@/i18n";
 import "server-only";
 import {
   buildTreasurySetup,
@@ -193,7 +194,7 @@ function newJudgeRun(): Promise<string> {
         { name: "Rafael Souza", team: "Team Quipu", amount: "6" },
         { name: "Minh Pham", team: "Team Quipu", amount: "6" },
         { name: "Tomás Vidal", team: "Team Quipu", amount: "5" },
-        { name: "You, the judge", amount: "1" },
+        { name: DEMO_JUDGE, amount: "1" },
       ],
       1,
     );
@@ -306,6 +307,6 @@ export async function demoJudgeClaim(runId: string): Promise<string | null> {
     "select id, name from lines where run_id=$1",
     [runId],
   );
-  const judge = lines.find((l) => l.name === "You, the judge");
+  const judge = lines.find((l) => l.name === DEMO_JUDGE);
   return links.find((l) => l.lineId === judge?.id)?.token ?? null;
 }

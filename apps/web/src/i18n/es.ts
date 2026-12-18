@@ -40,6 +40,7 @@ export const es: Dict = {
     fundedSent: "Fondeado · {sent} de {lines} enviados",
   },
   sheet: {
+    judge: "Tú, del jurado",
     run: "Ronda {n}",
     totalApproved: "Total aprobado",
     walletMark: "Billetera Stellar",

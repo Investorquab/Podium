@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { type Dict, f, type Lang } from "@/i18n";
+import { type Dict, f, type Lang, lineName } from "@/i18n";
 import { getI18n } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth";
 import { countryName, short, time, txUrl, usd } from "@/lib/format";
@@ -83,7 +83,7 @@ export default async function LedgerPage({ params }: { params: Promise<{ id: str
                   {time(e.created_at, lang)}
                 </td>
                 <td>
-                  {e.line_name ? <strong>{e.line_name}: </strong> : null}
+                  {e.line_name ? <strong>{lineName(e.line_name, t)}: </strong> : null}
                   {describe(e, l.ev, lang)}
                 </td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>

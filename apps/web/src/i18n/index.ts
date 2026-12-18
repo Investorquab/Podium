@@ -43,6 +43,12 @@ export function pickLang(cookie: string | undefined, acceptLanguage: string | nu
   return "en";
 }
 
+/** The demo's own line for the judge is stored in English; show it in the reader's language. */
+export const DEMO_JUDGE = "You, the judge";
+export function lineName(name: string, t: { sheet: { judge: string } }): string {
+  return name === DEMO_JUDGE ? t.sheet.judge : name;
+}
+
 /** Fill `{name}` placeholders with values. */
 export function f(template: string, vars: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));

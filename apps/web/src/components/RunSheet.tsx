@@ -1,5 +1,5 @@
 import { LineBadge } from "@/components/Status";
-import { type Dict, f, type Lang } from "@/i18n";
+import { type Dict, f, type Lang, lineName } from "@/i18n";
 import { countryName, fiat, short, time, usd } from "@/lib/format";
 import type { Approval, Line, Run, SignerRow } from "@/lib/podium";
 
@@ -40,7 +40,7 @@ export function RunSheet({
             </span>
             <div className="who">
               <div className="name">
-                {l.name}
+                {lineName(l.name, t)}
                 {l.team ? <span className="muted small"> · {l.team}</span> : null}
               </div>
               {showDetails ? <div className="sub">{lineDetail(l, t)}</div> : null}

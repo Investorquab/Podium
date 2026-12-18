@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { ClaimForm } from "@/components/ClaimForm";
 import { LineBadge } from "@/components/Status";
-import { type Dict, f, type Lang, rich } from "@/i18n";
+import { type Dict, f, type Lang, lineName, rich } from "@/i18n";
 import { getI18n } from "@/i18n/server";
 import { countryName, fiat, short, time, txUrl, usd } from "@/lib/format";
 import { bankReady, getClaim } from "@/lib/podium";
@@ -37,7 +37,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
         <h1>
           {rich(
             line.status === "paid" ? c.paid : line.status === "claimable" ? c.claimable : c.coming,
-            { name: line.name, amount },
+            { name: lineName(line.name, t), amount },
           )}
         </h1>
         {editable ? <p className="muted">{bankReady(org) ? c.introBank : c.introWallet}</p> : null}
