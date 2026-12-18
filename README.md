@@ -36,6 +36,7 @@ Built for the Build Your Bridge hackathon, "Stellar Payments with Fystack & Gaia
 - [Extend it](#extend-it)
 - [Repository layout](#repository-layout)
 - [Limitations](#limitations)
+- [Roadmap: from this MVP to mainnet](#roadmap-from-this-mvp-to-mainnet)
 - [Research and references](#research-and-references)
 - [Credits and licence](#credits-and-licence)
 
@@ -200,6 +201,26 @@ audit.md             internal security audit
 - Rate limits are kept in memory, one set per server process.
 - A treasury can only be registered with a signature from the key that created it.
 - Not audited by a third party. It was internally audited by its developer; see [audit.md](audit.md).
+
+## Roadmap: from this MVP to mainnet
+
+Podium is the first working version (an MVP) of a product we intend to keep building after the hackathon. It runs on Stellar testnet and Gaian's sandbox on purpose: no real money can move while it is being judged and tested. The next steps are plans, not features that exist today.
+
+1. **Listen first.** Collect the judges' and first users' feedback and change the product where it shows we got something wrong.
+2. **Make it safe for real money.**
+   - A security audit by a third party; today's [audit.md](audit.md) is internal.
+   - Postgres with backups instead of PGlite, rate limits shared across servers, monitoring and alerts.
+   - Secrets kept in a secrets manager, and the run-account keys in a hardware or MPC key store.
+3. **Go to mainnet.**
+   - Stellar mainnet and Circle's USDC; remove the testnet-only friendbot and DEX top-ups.
+   - Gaian production keys, with each organisation passing Gaian's own KYC (and KYB above the self-serve limit) instead of sandbox test data.
+   - A small pilot: one real prize or grant payout with an organiser who pays people in Gaian's markets.
+4. **Then grow it.**
+   - Grants paid in tranches as milestones are approved, CSV import of payees, and repeat runs for regular contributors.
+   - Payout notifications by email or Telegram, and the claim page in the recipients' languages (Vietnamese, Portuguese, Spanish).
+   - A rate receipt on every bank payout: Gaian's rate next to a market reference rate, so recipients see what they were paid at.
+   - A custody option for treasuries that already use an MPC wallet such as Fystack, with its approval policies.
+   - Every market Gaian opens (today VN, PH, BR, TH, ID, AR, PE, CO).
 
 ## Research and references
 
