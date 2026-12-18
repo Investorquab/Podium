@@ -70,7 +70,7 @@ export const es: Dict = {
     wallet: "Billetera",
     stellarTx: "Transacción Stellar:",
     rate: "Tipo de cambio",
-    rateValue: "1 USDC = {rate} {currency} (Gaian)",
+    rateValue: "1 USDC = {rate} {currency} (Gaian, comisiones incluidas)",
     market: "Tipo de cambio de mercado",
     marketValue: "1 USD = {rate} {currency} (oráculo Reflector, {time})",
     difference: "Diferencia",
@@ -186,7 +186,7 @@ export const es: Dict = {
       "La cuenta de pagos se abre solo para esta ronda. Los firmantes la fondean con el total aprobado en un único pago, Podium paga a cada persona desde ella y se fusiona al cerrar la ronda.",
     payouts: "Pagos",
     gaianOrder: "Orden de Gaian {id}",
-    rate: "1 USDC = {rate} {currency}",
+    rate: "1 USDC = {rate} {currency}, comisiones incluidas",
     vsMarket: "{pct}% respecto de Reflector ({market})",
     recipients: "Quienes cobran",
     recipientsBody:

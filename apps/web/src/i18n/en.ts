@@ -67,7 +67,7 @@ export const en = {
     wallet: "Wallet",
     stellarTx: "Stellar transaction:",
     rate: "Rate",
-    rateValue: "1 USDC = {rate} {currency} (Gaian)",
+    rateValue: "1 USDC = {rate} {currency} (Gaian, fees included)",
     market: "Market rate",
     marketValue: "1 USD = {rate} {currency} (Reflector oracle, {time})",
     difference: "Difference",
@@ -182,7 +182,7 @@ export const en = {
       "The payout account is opened for this run only. The signers fund it with the approved total in one payment, Podium pays each person from it, and it is merged away when the run closes.",
     payouts: "Payouts",
     gaianOrder: "Gaian order {id}",
-    rate: "1 USDC = {rate} {currency}",
+    rate: "1 USDC = {rate} {currency}, fees included",
     vsMarket: "{pct}% against Reflector ({market})",
     recipients: "Recipients",
     recipientsBody:

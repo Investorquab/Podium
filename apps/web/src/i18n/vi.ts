@@ -70,7 +70,7 @@ export const vi: Dict = {
     wallet: "Ví",
     stellarTx: "Giao dịch Stellar:",
     rate: "Tỷ giá",
-    rateValue: "1 USDC = {rate} {currency} (Gaian)",
+    rateValue: "1 USDC = {rate} {currency} (Gaian, đã gồm phí)",
     market: "Tỷ giá thị trường",
     marketValue: "1 USD = {rate} {currency} (oracle Reflector, {time})",
     difference: "Chênh lệch",
@@ -187,7 +187,7 @@ export const vi: Dict = {
       "Tài khoản chi trả chỉ được mở cho đợt này. Người ký nạp vào đó đúng tổng số tiền đã duyệt trong một lần, Podium trả cho từng người từ tài khoản đó, và tài khoản được gộp lại khi đợt chi trả đóng.",
     payouts: "Các khoản chi trả",
     gaianOrder: "Lệnh Gaian {id}",
-    rate: "1 USDC = {rate} {currency}",
+    rate: "1 USDC = {rate} {currency}, đã gồm phí",
     vsMarket: "{pct}% so với Reflector ({market})",
     recipients: "Người nhận",
     recipientsBody:

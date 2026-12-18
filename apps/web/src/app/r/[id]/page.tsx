@@ -9,7 +9,7 @@ import { CopyLinks } from "@/components/CopyLinks";
 import { RunSheet } from "@/components/RunSheet";
 import { SignPanel } from "@/components/SignPanel";
 import { RunBadge, SENT } from "@/components/Status";
-import { f, type Lang, localeOf } from "@/i18n";
+import { f, type Lang, lineName, localeOf } from "@/i18n";
 import { getI18n } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth";
 import { demoJudgeClaim } from "@/lib/demo";
@@ -209,6 +209,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               rate={r.rate}
               vsMarket={r.vsMarket}
               lang={lang}
+              judge={t.sheet.judge}
             />
           </div>
           {admin ? (
@@ -264,6 +265,7 @@ function PaymentLinks({
   rate,
   vsMarket,
   lang,
+  judge,
 }: {
   lines: Line[];
   title: string;
@@ -271,6 +273,7 @@ function PaymentLinks({
   rate: string;
   vsMarket: string;
   lang: Lang;
+  judge: string;
 }) {
   const locale = localeOf(lang);
   const paid = lines.filter((l) => l.stellar_tx);
@@ -282,7 +285,7 @@ function PaymentLinks({
       <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
         {paid.map((l) => (
           <li key={l.stellar_tx}>
-            {l.name}:{" "}
+            {lineName(l.name, { sheet: { judge } })}:{" "}
             <a href={txUrl(l.stellar_tx as string)} className="mono">
               {short(l.stellar_tx, 6)}
             </a>
