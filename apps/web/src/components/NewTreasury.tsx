@@ -5,6 +5,8 @@ import { requestAccess } from "@stellar/freighter-api";
 import { Horizon, Keypair, StrKey } from "@stellar/stellar-sdk";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { f, rich } from "@/i18n";
+import { useI18n } from "@/i18n/client";
 import { post } from "@/lib/client";
 
 interface Row {
@@ -15,17 +17,15 @@ interface Row {
   weight: number;
 }
 
-const START: Row[] = [
-  { id: 1, role: "CEO", name: "", key: "", weight: 1 },
-  { id: 2, role: "Admin", name: "", key: "", weight: 1 },
-  { id: 3, role: "Finance", name: "", key: "", weight: 1 },
-];
 let nextId = 4;
 
 export function NewTreasury() {
   const router = useRouter();
+  const t = useI18n().t.newTreasury;
   const [name, setName] = useState("");
-  const [rows, setRows] = useState<Row[]>(START);
+  const [rows, setRows] = useState<Row[]>(() =>
+    t.roles.map((role, i) => ({ id: i + 1, role, name: "", key: "", weight: 1 })),
+  );
   const [threshold, setThreshold] = useState(2);
   const [testUsdc, setTestUsdc] = useState("50");
   const [step, setStep] = useState<string | null>(null);
@@ -43,20 +43,18 @@ export function NewTreasury() {
   const keysOk = rows.every((r) => StrKey.isValidEd25519PublicKey(r.key));
   // Say what is missing instead of leaving a greyed-out button.
   const missing: string[] = [];
-  if (name.trim().length < 2) missing.push("Name the organisation.");
+  if (name.trim().length < 2) missing.push(t.missingName);
   for (const [i, r] of rows.entries()) {
-    const who = r.role.trim() || `Signer ${i + 1}`;
-    if (!r.key) missing.push(`${who}: paste their wallet's public key, or use From Freighter.`);
+    const who = r.role.trim() || f(t.signerN, { n: i + 1 });
+    if (!r.key) missing.push(f(t.missingKey, { who }));
     else if (!StrKey.isValidEd25519PublicKey(r.key))
-      missing.push(
-        `${who}: that key does not check out (G…, 56 characters; you have ${r.key.length}).`,
-      );
+      missing.push(f(t.badKey, { who, n: r.key.length }));
   }
 
   async function fillFromFreighter(i: number) {
     setErr(null);
     const a = await requestAccess();
-    if (a.error || !a.address) setErr("Freighter is not available or access was refused");
+    if (a.error || !a.address) setErr(t.noFreighter);
     else set(i, { key: a.address });
   }
 
@@ -65,10 +63,10 @@ export function NewTreasury() {
     try {
       if (!check.ok) throw new Error(check.errors.join("; "));
       const kp = Keypair.random();
-      setStep("Creating the treasury account on testnet…");
+      setStep(t.creating);
       const fb = await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`);
-      if (!fb.ok) throw new Error("Testnet friendbot did not fund the account; try again");
-      setStep("Adding the signers and switching the setup key off…");
+      if (!fb.ok) throw new Error(t.friendbot);
+      setStep(t.addingSigners);
       const server = new Horizon.Server(TESTNET.horizonUrl);
       const tx = buildTreasurySetup(await server.loadAccount(kp.publicKey()), {
         rule,
@@ -77,7 +75,7 @@ export function NewTreasury() {
       });
       tx.sign(kp);
       await server.submitTransaction(tx);
-      setStep("Registering the treasury with Podium…");
+      setStep(t.registering);
       const r = await post<{ id: string; adminToken: string }>("/api/orgs", {
         name,
         treasury: kp.publicKey(),
@@ -101,7 +99,7 @@ export function NewTreasury() {
         .response?.data?.extras?.result_codes;
       setErr(
         codes
-          ? `Stellar refused the setup: ${JSON.stringify(codes)}`
+          ? f(t.refused, { codes: JSON.stringify(codes) })
           : e instanceof Error
             ? e.message
             : String(e),
@@ -113,14 +111,16 @@ export function NewTreasury() {
   if (done) {
     return (
       <div className="card card-pad stack">
-        <h2>Your treasury is live</h2>
+        <h2>{t.live}</h2>
         <p>
-          Account <span className="mono small">{done.treasury}</span> now needs {threshold} of{" "}
-          {rows.length} signatures to move money. Its setup key is switched off.
+          {rich(t.liveBody, {
+            account: <span className="mono small">{done.treasury}</span>,
+            threshold,
+            total: rows.length,
+          })}
         </p>
         <div className="warn">
-          <strong>Save your admin link.</strong> It is the only way to manage this organisation, and
-          it is shown once:
+          <strong>{t.save}</strong> {t.saveBody}
           <div className="mono small" style={{ marginTop: 8, overflowWrap: "anywhere" }}>
             {done.adminUrl}
           </div>
@@ -131,14 +131,14 @@ export function NewTreasury() {
             className="btn btn-quiet"
             onClick={() => navigator.clipboard.writeText(done.adminUrl)}
           >
-            Copy admin link
+            {t.copyAdmin}
           </button>
           <button
             type="button"
             className="btn"
             onClick={() => router.push(done.adminUrl.replace(location.origin, ""))}
           >
-            Open the organisation
+            {t.openOrg}
           </button>
         </div>
       </div>
@@ -155,23 +155,23 @@ export function NewTreasury() {
       }}
     >
       <div>
-        <label htmlFor="org">Organisation</label>
+        <label htmlFor="org">{t.org}</label>
         <input
           id="org"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Build Your Bridge 2026"
+          placeholder={t.orgPlaceholder}
           required
           minLength={2}
           maxLength={80}
         />
       </div>
       <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack">
-        <legend style={{ fontWeight: 600, marginBottom: 8 }}>Signers</legend>
+        <legend style={{ fontWeight: 600, marginBottom: 8 }}>{t.signers}</legend>
         <div className="signer-top edit-head small muted" aria-hidden="true">
-          <span>Role</span>
-          <span>Name</span>
-          <span>Weight</span>
+          <span>{t.role}</span>
+          <span>{t.name}</span>
+          <span>{t.weight}</span>
         </div>
         {rows.map((r, i) => (
           <div
@@ -187,44 +187,44 @@ export function NewTreasury() {
           >
             <div className="signer-top">
               <input
-                aria-label="Role"
+                aria-label={t.role}
                 value={r.role}
                 onChange={(e) => set(i, { role: e.target.value })}
-                placeholder="Role"
+                placeholder={t.role}
               />
               <input
-                aria-label="Name"
+                aria-label={t.name}
                 className="signer-name"
                 value={r.name}
                 onChange={(e) => set(i, { name: e.target.value })}
-                placeholder="Name (shown on signatures)"
+                placeholder={t.namePlaceholder}
               />
               <select
-                aria-label="Weight"
+                aria-label={t.weight}
                 value={r.weight}
                 onChange={(e) => set(i, { weight: Number(e.target.value) })}
               >
                 {[1, 2, 3].map((w) => (
                   <option key={w} value={w}>
-                    {w === 1 ? "1 vote" : `${w} votes`}
+                    {w === 1 ? t.vote1 : f(t.votes, { n: w })}
                   </option>
                 ))}
               </select>
             </div>
             <div className="signer-key">
               <input
-                aria-label={`${r.role} public key`}
+                aria-label={f(t.keyLabel, { role: r.role })}
                 className="mono"
                 value={r.key}
                 onChange={(e) => set(i, { key: e.target.value.trim() })}
-                placeholder="G… public key of their wallet"
+                placeholder={t.keyPlaceholder}
               />
               <button
                 type="button"
                 className="btn btn-quiet btn-small"
                 onClick={() => fillFromFreighter(i)}
               >
-                From Freighter
+                {t.fromFreighter}
               </button>
               {rows.length > 2 ? (
                 <button
@@ -232,7 +232,7 @@ export function NewTreasury() {
                   className="link-btn small"
                   onClick={() => setRows(rows.filter((_, j) => j !== i))}
                 >
-                  Remove
+                  {t.remove}
                 </button>
               ) : null}
             </div>
@@ -243,25 +243,25 @@ export function NewTreasury() {
           className="link-btn small"
           style={{ alignSelf: "start" }}
           onClick={() =>
-            setRows([...rows, { id: nextId++, role: "Signer", name: "", key: "", weight: 1 }])
+            setRows([...rows, { id: nextId++, role: t.newRole, name: "", key: "", weight: 1 }])
           }
         >
-          Add a signer
+          {t.addSigner}
         </button>
       </fieldset>
       <div className="row">
         <div style={{ maxWidth: 220 }}>
-          <label htmlFor="th">Signatures needed to pay</label>
+          <label htmlFor="th">{t.threshold}</label>
           <select id="th" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))}>
-            {Array.from({ length: total }, (_, k) => k + 1).map((t) => (
-              <option key={t} value={t}>
-                {t} of {total}
+            {Array.from({ length: total }, (_, k) => k + 1).map((n) => (
+              <option key={n} value={n}>
+                {f(t.nOf, { t: n, total })}
               </option>
             ))}
           </select>
         </div>
         <div style={{ maxWidth: 220 }}>
-          <label htmlFor="usdc">Test USDC to start with</label>
+          <label htmlFor="usdc">{t.testUsdc}</label>
           <input
             id="usdc"
             className="mono"
@@ -271,10 +271,7 @@ export function NewTreasury() {
           />
         </div>
       </div>
-      <p className="field-help">
-        Testnet only: the test USDC is bought on the Stellar DEX with the account&apos;s free test
-        XLM.
-      </p>
+      <p className="field-help">{t.testUsdcHelp}</p>
       {keysOk && !check.ok ? <p className="error">{check.errors.join(". ")}.</p> : null}
       {!step && missing.length ? (
         <ul className="field-help" style={{ margin: 0, paddingLeft: 18 }}>
@@ -295,7 +292,7 @@ export function NewTreasury() {
           className="btn"
           disabled={!!step || !keysOk || !check.ok || name.trim().length < 2}
         >
-          Create treasury
+          {t.create}
         </button>
       </div>
     </form>

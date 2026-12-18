@@ -1,44 +1,49 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { type Dict, f, type Lang } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth";
-import { short, time, txUrl, usd } from "@/lib/format";
+import { countryName, short, time, txUrl, usd } from "@/lib/format";
 import { getOrg, type LedgerEvent, ledger } from "@/lib/podium";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ledger", robots: { index: false } };
 
-function describe(e: LedgerEvent): string {
-  const d = e.detail as Record<string, string | number | string[] | undefined>;
+function describe(e: LedgerEvent, t: Dict["ledger"]["ev"], lang: Lang): string {
+  const raw = e.detail as Record<string, string | number | string[] | undefined>;
+  const d: Record<string, string> = Object.fromEntries(
+    Object.entries(raw).map(([k, v]) => [k, v === undefined ? "" : String(v)]),
+  );
   switch (e.kind) {
     case "org.created":
-      return `Treasury registered, ${d.threshold} signatures to pay`;
+      return f(t.orgCreated, d);
     case "org.gaian_connected":
-      return "Gaian payer verified (sandbox)";
+      return t.gaianConnected;
     case "run.created":
-      return `Run ${d.number} "${d.title}" opened for ${d.total} USDC`;
+      return f(t.runCreated, d);
     case "run.signed":
-      return `${d.role ?? "Signer"} signed`;
+      return f(t.runSigned, { role: d.role || t.signer });
     case "run.funded":
-      return `Run funded with ${d.total} USDC from the treasury`;
+      return f(t.runFunded, d);
     case "run.fund_failed":
-      return "Funding refused by the network";
+      return t.fundFailed;
     case "line.confirmed":
       return d.via === "bank"
-        ? `confirmed a bank account (${d.bank}, ${d.country})`
-        : "chose a Stellar wallet";
+        ? f(t.confirmedBank, { bank: d.bank ?? "", country: countryName(d.country ?? "", lang) })
+        : t.choseWallet;
     case "line.sent":
-      return `${d.usdc} USDC sent to Gaian for ${d.fiat} ${d.currency} (rate ${d.rate}, fee ${d.fee} USD), order ${d.orderId}`;
+      return f(t.sent, d);
     case "line.paid":
-      return `Bank payout completed (Gaian order ${d.orderId})`;
+      return f(t.paid, d);
     case "line.claimable":
-      return `${d.amount} USDC held as a claimable balance`;
+      return f(t.claimable, d);
     case "line.failed":
-      return `Payout failed: ${d.error ?? d.gaian ?? ""}`;
+      return f(t.failed, { error: d.error || d.gaian || "" });
     case "line.verify_pending":
-      return "Sent to Gaian; verification will be retried";
+      return t.verifyPending;
     case "run.closed":
-      return `Run closed, ${usd(String(d.returned))} USDC returned to the treasury`;
+      return f(t.closed, { returned: usd(d.returned ?? "0") });
     default:
       return e.kind;
   }
@@ -50,40 +55,43 @@ export default async function LedgerPage({ params }: { params: Promise<{ id: str
   if (!org) notFound();
   if (!org.is_demo && !(await isAdmin(org.id))) redirect(`/o/${org.id}`);
   const events = await ledger(org.id);
+  const { lang, t } = await getI18n();
+  const l = t.ledger;
   return (
     <div className="wrap">
       <div className="page-head stack" style={{ "--gap": "6px" } as React.CSSProperties}>
         <p className="small muted">
           <Link href={`/o/${org.id}`}>{org.name}</Link>
         </p>
-        <h1>Ledger</h1>
-        <p className="muted">
-          Everything that happened to this treasury&apos;s money, with the Stellar transaction for
-          each step.
-        </p>
+        <h1>{l.title}</h1>
+        <p className="muted">{l.intro}</p>
       </div>
       <div className="card" style={{ overflowX: "auto" }}>
         <table className="ledger">
           <thead>
             <tr>
-              <th>When</th>
-              <th>What happened</th>
-              <th>Run</th>
-              <th>Stellar</th>
+              <th>{l.when}</th>
+              <th>{l.what}</th>
+              <th>{l.run}</th>
+              <th>{l.stellar}</th>
             </tr>
           </thead>
           <tbody>
             {events.map((e) => (
               <tr key={e.id}>
                 <td className="small muted" style={{ whiteSpace: "nowrap" }}>
-                  {time(e.created_at)}
+                  {time(e.created_at, lang)}
                 </td>
                 <td>
                   {e.line_name ? <strong>{e.line_name}: </strong> : null}
-                  {describe(e)}
+                  {describe(e, l.ev, lang)}
                 </td>
                 <td className="small" style={{ whiteSpace: "nowrap" }}>
-                  {e.run_id ? <Link href={`/r/${e.run_id}`}>Run {e.run_number ?? ""}</Link> : ""}
+                  {e.run_id ? (
+                    <Link href={`/r/${e.run_id}`}>{f(l.runN, { n: e.run_number ?? "" })}</Link>
+                  ) : (
+                    ""
+                  )}
                 </td>
                 <td className="small">
                   {e.tx_hash ? (

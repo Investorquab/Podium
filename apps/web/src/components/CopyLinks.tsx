@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/i18n/client";
 
 export function CopyLinks({ links }: { links: { name: string; url: string }[] }) {
+  const t = useI18n().t.copy;
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (key: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -15,7 +17,7 @@ export function CopyLinks({ links }: { links: { name: string; url: string }[] })
         <div key={l.url} className="spread small">
           <span>{l.name}</span>
           <button type="button" className="link-btn" onClick={() => copy(l.url, l.url)}>
-            {copied === l.url ? "Copied" : "Copy claim link"}
+            {copied === l.url ? t.copied : t.one}
           </button>
         </div>
       ))}
@@ -24,7 +26,7 @@ export function CopyLinks({ links }: { links: { name: string; url: string }[] })
         className="btn btn-quiet btn-small"
         onClick={() => copy("all", links.map((l) => `${l.name}: ${l.url}`).join("\n"))}
       >
-        {copied === "all" ? "Copied" : "Copy all claim links"}
+        {copied === "all" ? t.copied : t.all}
       </button>
     </div>
   );

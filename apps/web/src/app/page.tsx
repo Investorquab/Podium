@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { RunSheet } from "@/components/RunSheet";
+import type { Dict, Lang } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { db } from "@/lib/db";
 import { warmDemoRun } from "@/lib/demo";
 import { txUrl } from "@/lib/format";
@@ -63,54 +65,37 @@ async function proof() {
   }
 }
 
-const QUOTES = [
-  {
-    text: "Awards \u201chaven\u2019t arrived yet\u201d, two months after a hackathon in Mendoza.",
-    who: "Parent of a 10-year-old winner in Argentina, Vercel community, July 2026",
-    href: "https://community.vercel.com/t/vercel-hackathon-05-2026-awards-they-havent-arrived-yet-mendoza-argentina/45333",
-  },
-  {
-    text: "After 40 days, \u201cnot a single winning team has been awarded their Supernova prize money\u201d.",
-    who: "DFINITY developer forum, August 2022; most winners were paid later that month",
-    href: "https://forum.dfinity.org/t/40-days-since-supernova-and-dfinity-still-has-not-paid-prizes-to-any-of-the-winners-edit-resolved-as-of-late-august/14786",
-  },
-  {
-    text: "October\u2019s winners \u201chave yet to receive their well-deserved prize money as of February\u201d.",
-    who: "Safe community forum, on a 2023 hackathon, February 2024",
-    href: "https://forum.safe.global/t/revisiting-the-prize-distribution-process-of-hackathon-a-call-for-simplification-and-transparency/4721",
-  },
+/** Sources for the quotes; their text is in the dictionaries (home.quotes), in the same order. */
+const QUOTE_LINKS = [
+  "https://community.vercel.com/t/vercel-hackathon-05-2026-awards-they-havent-arrived-yet-mendoza-argentina/45333",
+  "https://forum.dfinity.org/t/40-days-since-supernova-and-dfinity-still-has-not-paid-prizes-to-any-of-the-winners-edit-resolved-as-of-late-august/14786",
+  "https://forum.safe.global/t/revisiting-the-prize-distribution-process-of-hackathon-a-call-for-simplification-and-transparency/4721",
 ];
 
 export default async function Home() {
   // Have a judge run ready before anyone clicks "Open the demo run".
   if (process.env.DEMO_SIGNER_SECRETS)
     after(() => warmDemoRun().catch((e) => console.error("could not prepare a demo run", e)));
-  const [hero, p] = await Promise.all([heroRun(), proof()]);
+  const [hero, p, { lang, t }] = await Promise.all([heroRun(), proof(), getI18n()]);
+  const h = t.home;
   return (
     <>
       <section className="wrap" style={{ padding: "56px 24px 40px" }}>
         <div className="hero-grid">
           <div className="stack" style={{ "--gap": "20px" } as React.CSSProperties}>
-            <h1 style={{ fontSize: "clamp(36px, 5vw, 56px)", lineHeight: 1.05 }}>
-              Pay people at their bank, after two of you sign.
-            </h1>
+            <h1 style={{ fontSize: "clamp(36px, 5vw, 56px)", lineHeight: 1.05 }}>{h.title}</h1>
             <p className="muted" style={{ fontSize: 17, maxWidth: 520 }}>
-              Your team&apos;s USDC sits in a Stellar account that needs two signatures to move.
-              Once two of you sign a payout run, each person is paid in dong, reais or pesos,
-              straight to the bank QR they uploaded.
+              {h.body}
             </p>
             <div className="row">
               <Link className="btn" href="/demo" prefetch={false}>
-                Open the demo run
+                {h.openDemo}
               </Link>
               <Link className="btn btn-quiet" href="/new">
-                Set up a treasury
+                {h.setUp}
               </Link>
             </div>
-            <p className="small faint">
-              Stellar testnet and Gaian&apos;s sandbox: the bank deposit is simulated, every Stellar
-              transaction is real.
-            </p>
+            <p className="small faint">{h.note}</p>
           </div>
           <div>
             {hero ? (
@@ -122,23 +107,23 @@ export default async function Home() {
                   signers={hero.signers}
                   approvals={hero.approvals}
                   threshold={hero.org.threshold}
+                  t={t}
+                  lang={lang}
                 />
                 <p className="small faint" style={{ marginTop: 8 }}>
-                  Live demo data.{" "}
-                  {hero.run.fund_tx ? (
-                    <a href={txUrl(hero.run.fund_tx)}>See the funding transaction</a>
-                  ) : null}
+                  {h.liveData}{" "}
+                  {hero.run.fund_tx ? <a href={txUrl(hero.run.fund_tx)}>{h.seeFunding}</a> : null}
                 </p>
               </>
             ) : (
-              <ExampleSheet />
+              <ExampleSheet t={t} lang={lang} />
             )}
           </div>
         </div>
       </section>
 
       <section className="wrap" style={{ padding: "40px 24px" }}>
-        <h2 style={{ marginBottom: 20 }}>When prize money comes late</h2>
+        <h2 style={{ marginBottom: 20 }}>{h.lateTitle}</h2>
         <div
           style={{
             display: "grid",
@@ -146,11 +131,11 @@ export default async function Home() {
             gap: 20,
           }}
         >
-          {QUOTES.map((q) => (
-            <figure key={q.href} className="card card-pad" style={{ margin: 0 }}>
+          {h.quotes.map((q, i) => (
+            <figure key={QUOTE_LINKS[i]} className="card card-pad" style={{ margin: 0 }}>
               <blockquote style={{ margin: 0, fontSize: 17 }}>{q.text}</blockquote>
               <figcaption className="small muted" style={{ marginTop: 12 }}>
-                <a href={q.href} rel="noreferrer">
+                <a href={QUOTE_LINKS[i]} rel="noreferrer">
                   {q.who}
                 </a>
               </figcaption>
@@ -160,7 +145,7 @@ export default async function Home() {
       </section>
 
       <section className="wrap" style={{ padding: "40px 24px" }}>
-        <h2 style={{ marginBottom: 20 }}>How a payout run works</h2>
+        <h2 style={{ marginBottom: 20 }}>{h.howTitle}</h2>
         <ol
           className="steps"
           style={{
@@ -172,32 +157,15 @@ export default async function Home() {
             margin: 0,
           }}
         >
-          {[
-            [
-              "Draft",
-              "List who gets what in USDC. Split a team prize by shares; every member gets their own line and link.",
-            ],
-            [
-              "Signed, 2 of 3",
-              "Each approver signs one payment of the exact total in their own wallet. The Stellar network refuses fewer signatures.",
-            ],
-            [
-              "Paying",
-              "Recipients upload their bank QR and see their bank and name before confirming. Gaian pays them in local currency.",
-            ],
-            [
-              "Closed",
-              "Anything unclaimed goes back to the treasury. Recipients outside Gaian's countries claim with any Stellar wallet.",
-            ],
-          ].map(([t, d], i) => (
+          {h.steps.map(({ title, body }, i) => (
             <li
-              key={t}
+              key={title}
               className="card card-pad stack"
               style={{ "--gap": "8px" } as React.CSSProperties}
             >
               <span className="mono small faint">0{i + 1}</span>
-              <h3>{t}</h3>
-              <p className="small muted">{d}</p>
+              <h3>{title}</h3>
+              <p className="small muted">{body}</p>
             </li>
           ))}
         </ol>
@@ -205,7 +173,7 @@ export default async function Home() {
 
       {p && p.runs > 0 ? (
         <section className="wrap" style={{ padding: "40px 24px" }}>
-          <h2 style={{ marginBottom: 20 }}>Running on testnet now</h2>
+          <h2 style={{ marginBottom: 20 }}>{h.runningTitle}</h2>
           <div
             style={{
               display: "grid",
@@ -214,12 +182,10 @@ export default async function Home() {
             }}
           >
             {[
-              [p.runs, "runs approved and funded"],
-              ...(p.paid > 0 ? [[p.paid, "bank payouts completed"]] : []),
-              [p.claimable, "payouts held for a Stellar wallet"],
-              ...(p.median !== null
-                ? [[`${Math.round(p.median)} s`, "median from funding to each payout sent"]]
-                : []),
+              [p.runs, h.statRuns],
+              ...(p.paid > 0 ? [[p.paid, h.statBank]] : []),
+              [p.claimable, h.statClaimable],
+              ...(p.median !== null ? [[`${Math.round(p.median)} s`, h.statMedian]] : []),
             ].map(([n, l]) => (
               <div key={String(l)} className="card card-pad">
                 <p className="mono" style={{ fontSize: 32 }}>
@@ -235,36 +201,19 @@ export default async function Home() {
       <section className="wrap" style={{ padding: "40px 24px" }}>
         <div className="grid-2">
           <div className="stack">
-            <h2>What protects the money</h2>
+            <h2>{h.protectTitle}</h2>
             <ul className="muted" style={{ paddingLeft: 18, margin: 0 }}>
-              <li>
-                The treasury is a native Stellar multisig account with its own key switched off.
-              </li>
-              <li>
-                Approvers sign a single payment of the exact total, which expires if not approved in
-                time.
-              </li>
-              <li>
-                Each run pays from its own account that holds only what was approved; leftovers go
-                back.
-              </li>
-              <li>
-                Podium refuses to sign a Gaian transaction unless it is exactly the order: amount,
-                address and memo.
-              </li>
-              <li>Money only goes to the bank account the recipient confirmed by name.</li>
+              {h.protect.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
             </ul>
           </div>
           <div className="stack">
-            <h2>Limits, honestly</h2>
+            <h2>{h.limitsTitle}</h2>
             <ul className="muted" style={{ paddingLeft: 18, margin: 0 }}>
-              <li>Stellar testnet only. Bank deposits are simulated by Gaian&apos;s sandbox.</li>
-              <li>
-                Gaian pays bank QRs in Vietnam, Brazil, the Philippines, Argentina, Peru, Thailand,
-                Indonesia and Colombia.
-              </li>
-              <li>Podium holds each run&apos;s payout key, limited to the approved amount.</li>
-              <li>Not audited by a third party.</li>
+              {h.limits.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
             </ul>
           </div>
         </div>
@@ -272,9 +221,9 @@ export default async function Home() {
 
       <section className="wrap" style={{ padding: "40px 24px 0" }}>
         <div className="card card-pad spread">
-          <h2>Sign a run on testnet and watch it pay out.</h2>
+          <h2>{h.cta}</h2>
           <Link className="btn" href="/demo" prefetch={false}>
-            Open the demo run
+            {h.openDemo}
           </Link>
         </div>
       </section>
@@ -282,7 +231,7 @@ export default async function Home() {
   );
 }
 
-function ExampleSheet() {
+function ExampleSheet({ t, lang }: { t: Dict; lang: Lang }) {
   const now = new Date().toISOString();
   const run = { id: "x", number: 2, title: "1st place", total: "1000", status: "funded" } as Run;
   const mk = (p: Partial<Line>): Line => ({ id: String(p.name), status: "paid", ...p }) as Line;
@@ -333,9 +282,11 @@ function ExampleSheet() {
         signers={signers}
         approvals={approvals}
         threshold={2}
+        t={t}
+        lang={lang}
       />
       <p className="small faint" style={{ marginTop: 8 }}>
-        Example layout. The live demo run replaces it once it has paid.
+        {t.home.example}
       </p>
     </>
   );

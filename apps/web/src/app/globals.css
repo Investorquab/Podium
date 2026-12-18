@@ -626,3 +626,30 @@ table.ledger td {
 .sig-count {
   padding: 0 24px 18px;
 }
+
+/* Language switch, next to the testnet badge. */
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lang-switch {
+  width: auto;
+  font: 500 13px var(--sans);
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-badge);
+  padding: 3px 6px;
+  min-height: 0;
+  cursor: pointer;
+}
+.lang-switch:hover,
+.lang-switch:focus-visible {
+  color: var(--ink);
+}
+@media (max-width: 520px) {
+  .lang-switch {
+    max-width: 92px;
+  }
+}

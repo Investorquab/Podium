@@ -3,6 +3,8 @@
 import { requestAccess, signTransaction } from "@stellar/freighter-api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { f } from "@/i18n";
+import { useI18n } from "@/i18n/client";
 import { post, TESTNET_PASSPHRASE } from "@/lib/client";
 
 export function SignPanel({
@@ -19,6 +21,7 @@ export function SignPanel({
   signers: string[];
 }) {
   const router = useRouter();
+  const t = useI18n().t.sign;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -29,26 +32,20 @@ export function SignPanel({
     setMsg(null);
     try {
       const access = await requestAccess();
-      if (access.error || !access.address)
-        throw new Error("Freighter is not available or access was refused");
-      if (!signers.includes(access.address))
-        throw new Error("The account open in Freighter is not one of this treasury's signers");
+      if (access.error || !access.address) throw new Error(t.noFreighter);
+      if (!signers.includes(access.address)) throw new Error(t.notSigner);
       const signed = await signTransaction(xdr, {
         networkPassphrase: TESTNET_PASSPHRASE,
         address: access.address,
       });
-      if (signed.error || !signed.signedTxXdr) throw new Error("Signing was cancelled");
+      if (signed.error || !signed.signedTxXdr) throw new Error(t.cancelled);
       const r = await post<{ funded: boolean; weight: number; threshold: number }>(
         `/api/runs/${runId}/sign`,
         {
           xdr: signed.signedTxXdr,
         },
       );
-      setMsg(
-        r.funded
-          ? "Signed. The threshold is met and the run is funded."
-          : `Signed. ${r.weight} of ${r.threshold} so far.`,
-      );
+      setMsg(r.funded ? t.funded : f(t.partial, { weight: r.weight, threshold: r.threshold }));
       router.refresh();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -59,20 +56,17 @@ export function SignPanel({
 
   return (
     <div className="stack" style={{ "--gap": "14px" } as React.CSSProperties}>
-      <h3>Approve this run</h3>
-      <p className="small muted">
-        You sign one payment of the exact total from the treasury to this run&apos;s payout account.
-        Nothing moves until enough signers have signed.
-      </p>
+      <h3>{t.title}</h3>
+      <p className="small muted">{t.body}</p>
       <button type="button" className="btn" onClick={signWithFreighter} disabled={busy}>
-        {busy ? "Waiting for Freighter…" : "Sign with Freighter"}
+        {busy ? t.waiting : t.freighter}
       </button>
       <div className="divider" />
-      <p className="small muted">Or scan with any SEP-7 wallet (for example LOBSTR):</p>
+      <p className="small muted">{t.orScan}</p>
       <div className="row" style={{ alignItems: "flex-start" }}>
         <div className="qr-box">
           {/* biome-ignore lint/performance/noImgElement: data URL generated on the server */}
-          <img src={qr} alt="QR code with the approval request for a Stellar wallet" />
+          <img src={qr} alt={t.qrAlt} />
         </div>
         <div
           className="small"
@@ -85,15 +79,15 @@ export function SignPanel({
             minWidth: 160,
           }}
         >
-          <a href={sep7}>Open in wallet</a>
+          <a href={sep7}>{t.openWallet}</a>
           <button
             type="button"
             className="link-btn"
             onClick={() => navigator.clipboard.writeText(sep7)}
           >
-            Copy approval link
+            {t.copyLink}
           </button>
-          <span className="faint">The wallet sends your signature straight back to Podium.</span>
+          <span className="faint">{t.sendsBack}</span>
         </div>
       </div>
       {msg ? <p className="notice">{msg}</p> : null}

@@ -1,15 +1,14 @@
 import Link from "next/link";
+import { getI18n } from "@/i18n/server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await getI18n();
   return (
     <div className="wrap page-head stack" style={{ maxWidth: 560 }}>
-      <h1>This link does not lead anywhere</h1>
-      <p className="muted">
-        Claim and approval links are long and private. Check that the whole link was copied, or ask
-        the organiser to send it again.
-      </p>
+      <h1>{t.notFound.title}</h1>
+      <p className="muted">{t.notFound.body}</p>
       <p>
-        <Link href="/">Back to Podium</Link>
+        <Link href="/">{t.notFound.back}</Link>
       </p>
     </div>
   );

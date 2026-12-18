@@ -9,6 +9,8 @@ import { CopyLinks } from "@/components/CopyLinks";
 import { RunSheet } from "@/components/RunSheet";
 import { SignPanel } from "@/components/SignPanel";
 import { RunBadge, SENT } from "@/components/Status";
+import { f } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth";
 import { demoJudgeClaim } from "@/lib/demo";
 import { env } from "@/lib/env";
@@ -39,6 +41,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     getApprovals(run.id),
     isAdmin(org.id),
   ]);
+  const { lang, t } = await getI18n();
+  const r = t.run;
   const base = env().PUBLIC_URL;
   const sep7 = sep7TxUri({
     xdr: run.fund_xdr,
@@ -72,8 +76,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       <div className="page-head spread">
         <div className="stack" style={{ "--gap": "6px" } as React.CSSProperties}>
           <p className="small muted">
-            {admin || org.is_demo ? <Link href={`/o/${org.id}`}>{org.name}</Link> : org.name} · Run{" "}
-            {run.number}
+            {admin || org.is_demo ? <Link href={`/o/${org.id}`}>{org.name}</Link> : org.name} ·{" "}
+            {f(r.run, { n: run.number })}
           </p>
           <h1>{run.title}</h1>
         </div>
@@ -81,14 +85,12 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           status={run.status}
           sent={lines.filter((l) => SENT.includes(l.status)).length}
           lines={lines.length}
+          t={t.status}
         />
       </div>
       {org.is_demo ? (
         <p className="warn" style={{ marginBottom: 20 }}>
-          Demo organisation on Stellar testnet.{" "}
-          {bankReady(org)
-            ? "Bank deposits are simulated by Gaian's sandbox; every Stellar transaction below is real and linked."
-            : "Every Stellar transaction below is real and linked. Bank payouts through Gaian are not available on this server right now, so each person is paid as a claimable balance to a Stellar wallet."}
+          {r.demo} {bankReady(org) ? r.demoBank : r.demoNoBank}
         </p>
       ) : null}
       <div className="grid-2">
@@ -99,30 +101,25 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           signers={signers}
           approvals={approvals}
           threshold={org.threshold}
+          t={t}
+          lang={lang}
         />
         <aside className="stack">
           {org.is_demo && run.status === "awaiting" ? (
             <div className="card card-pad stack" style={{ "--gap": "12px" } as React.CSSProperties}>
-              <h3>Judges: sign as approver 2</h3>
-              <p className="small muted">
-                The CEO has signed. Add the admin&apos;s signature with the demo key held by this
-                testnet demo, and watch the payout account get funded and the payouts go out.
-              </p>
+              <h3>{r.judgesTitle}</h3>
+              <p className="small muted">{r.judgesBody}</p>
               <ActionButton
                 url={`/api/demo/sign/${run.id}`}
-                label="Sign as approver 2"
-                busyLabel="Signing and funding…"
+                label={r.signAs2}
+                busyLabel={r.signing}
               />
             </div>
           ) : null}
           {org.is_demo && run.status === "funded" ? (
             <div className="card card-pad stack" style={{ "--gap": "10px" } as React.CSSProperties}>
-              <h3>Approved: two of three signed</h3>
-              <p className="small muted">
-                The network accepted one payment of {usd(run.total)} USDC from the treasury into
-                this run&apos;s payout account, then Podium paid each confirmed line from it. The
-                funding and every payout link to Stellar Expert below.
-              </p>
+              <h3>{r.approvedTitle}</h3>
+              <p className="small muted">{f(r.approvedBody, { total: usd(run.total) })}</p>
             </div>
           ) : null}
           {run.status === "awaiting" ? (
@@ -138,25 +135,24 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           ) : null}
           {judgeClaim && (run.status === "awaiting" || run.status === "funded") ? (
             <div className="card card-pad stack" style={{ "--gap": "10px" } as React.CSSProperties}>
-              <h3>Try the recipient&apos;s side</h3>
+              <h3>{r.tryTitle}</h3>
               <p className="small muted">
-                The last line is yours. Open its claim link (best on a phone) and add{" "}
-                {bankReady(org) ? "a bank QR or a Stellar wallet" : "a Stellar wallet address"}.
+                {f(r.tryBody, { what: bankReady(org) ? r.tryBank : r.tryWallet })}
               </p>
-              <Link href={`/c/${judgeClaim}`}>Open your claim link</Link>
+              <Link href={`/c/${judgeClaim}`}>{r.openClaim}</Link>
             </div>
           ) : null}
           <div className="card card-pad">
-            <h3 style={{ marginBottom: 12 }}>On Stellar</h3>
+            <h3 style={{ marginBottom: 12 }}>{r.onStellar}</h3>
             <dl className="kv">
-              <dt>Treasury</dt>
+              <dt>{r.treasury}</dt>
               <dd>
                 <a href={accountUrl(org.treasury)} className="mono small">
                   {short(org.treasury, 6)}
                 </a>{" "}
-                <span className="small muted">{org.threshold} signatures needed</span>
+                <span className="small muted">{f(r.sigsNeeded, { n: org.threshold })}</span>
               </dd>
-              <dt>Payout account</dt>
+              <dt>{r.payoutAccount}</dt>
               <dd>
                 <a href={accountUrl(run.payout_public)} className="mono small">
                   {short(run.payout_public, 6)}
@@ -164,7 +160,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               </dd>
               {run.open_tx ? (
                 <>
-                  <dt>Opened</dt>
+                  <dt>{r.opened}</dt>
                   <dd>
                     <a href={txUrl(run.open_tx)} className="mono small">
                       {short(run.open_tx, 6)}
@@ -174,7 +170,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               ) : null}
               {run.fund_tx ? (
                 <>
-                  <dt>Funded</dt>
+                  <dt>{r.funded}</dt>
                   <dd>
                     <a href={txUrl(run.fund_tx)} className="mono small">
                       {short(run.fund_tx, 6)}
@@ -184,7 +180,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               ) : null}
               {run.close_tx ? (
                 <>
-                  <dt>Closed</dt>
+                  <dt>{r.closed}</dt>
                   <dd>
                     <a href={txUrl(run.close_tx)} className="mono small">
                       {short(run.close_tx, 6)}
@@ -194,27 +190,22 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
               ) : null}
               {run.status === "awaiting" ? (
                 <>
-                  <dt>Approval ends</dt>
-                  <dd className="small">{time(run.expires_at)}</dd>
+                  <dt>{r.approvalEnds}</dt>
+                  <dd className="small">{time(run.expires_at, lang)}</dd>
                 </>
               ) : null}
-              <dt>Claims until</dt>
-              <dd className="small">{time(run.claim_deadline)}</dd>
+              <dt>{r.claimsUntil}</dt>
+              <dd className="small">{time(run.claim_deadline, lang)}</dd>
             </dl>
             <p className="small muted" style={{ marginTop: 12 }}>
-              The payout account is opened for this run only. The signers fund it with the approved
-              total in one payment, Podium pays each person from it, and it is merged away when the
-              run closes.
+              {r.payoutNote}
             </p>
-            <PaymentLinks lines={lines} />
+            <PaymentLinks lines={lines} title={r.payouts} order={r.gaianOrder} />
           </div>
           {admin ? (
             <div className="card card-pad stack" style={{ "--gap": "14px" } as React.CSSProperties}>
-              <h3>Recipients</h3>
-              <p className="small muted">
-                Send each person their own link. They add their bank QR or a Stellar wallet; they
-                never need an account.
-              </p>
+              <h3>{r.recipients}</h3>
+              <p className="small muted">{r.recipientsBody}</p>
               <CopyLinks links={links} />
               {lines.some((l) => l.status === "failed") ? (
                 <>
@@ -231,7 +222,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                           <strong>{l.name}</strong>: {l.error}
                         </p>
                         {!l.stellar_tx ? (
-                          <ActionButton quiet url={`/api/lines/${l.id}/retry`} label="Try again" />
+                          <ActionButton quiet url={`/api/lines/${l.id}/retry`} label={r.tryAgain} />
                         ) : null}
                       </div>
                     ))}
@@ -243,9 +234,9 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
                   <ActionButton
                     quiet
                     url={`/api/runs/${run.id}/close`}
-                    label="Close run and return what's left"
-                    confirm="Close this run? Unclaimed money goes back to the treasury and the claim links stop working."
-                    done={(r) => `Returned ${usd(String(r.returned ?? 0))} USDC to the treasury.`}
+                    label={r.close}
+                    confirm={r.closeConfirm}
+                    done={r.returned}
                   />
                 </>
               ) : null}
@@ -259,15 +250,19 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
 
 function PaymentLinks({
   lines,
+  title,
+  order,
 }: {
   lines: { name: string; stellar_tx: string | null; gaian_order_id: string | null }[];
+  title: string;
+  order: string;
 }) {
   const paid = lines.filter((l) => l.stellar_tx);
   if (!paid.length) return null;
   return (
     <>
       <div className="divider" />
-      <h3 style={{ marginBottom: 8, fontSize: 15 }}>Payouts</h3>
+      <h3 style={{ marginBottom: 8, fontSize: 15 }}>{title}</h3>
       <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
         {paid.map((l) => (
           <li key={l.stellar_tx}>
@@ -276,7 +271,7 @@ function PaymentLinks({
               {short(l.stellar_tx, 6)}
             </a>
             {l.gaian_order_id ? (
-              <span className="muted"> · Gaian order {l.gaian_order_id}</span>
+              <span className="muted"> · {f(order, { id: l.gaian_order_id })}</span>
             ) : null}
           </li>
         ))}

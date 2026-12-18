@@ -3,6 +3,8 @@
 import jsQR from "jsqr";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { f } from "@/i18n";
+import { useI18n } from "@/i18n/client";
 import { post } from "@/lib/client";
 
 interface Preview {
@@ -17,19 +19,18 @@ interface Preview {
 const SANDBOX_VIETQR =
   "00020101021238600010A00000072701300006970407011697040000000000180208QRIBFTTA53037045802VN63047A5B";
 
-async function decodeImage(file: File): Promise<string> {
+async function decodeImage(file: File, msg: { noQr: string; badImage: string }): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Could not read the image");
+  if (!ctx) throw new Error(msg.badImage);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const code = jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" });
-  if (!code?.data)
-    throw new Error("No QR code found in that image. Try a sharper screenshot of just the QR.");
+  if (!code?.data) throw new Error(msg.noQr);
   return code.data;
 }
 
@@ -43,6 +44,7 @@ export function ClaimForm({
   current: "bank" | "wallet" | null;
 }) {
   const router = useRouter();
+  const t = useI18n().t.claimForm;
   const [mode, setMode] = useState<"bank" | "wallet">(bankEnabled ? "bank" : "wallet");
   const [qr, setQr] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -85,7 +87,7 @@ export function ClaimForm({
   return (
     <div className="stack">
       {bankEnabled ? (
-        <div className="row" role="tablist" aria-label="Where to be paid">
+        <div className="row" role="tablist" aria-label={t.where}>
           <button
             type="button"
             role="tab"
@@ -93,7 +95,7 @@ export function ClaimForm({
             className={`btn btn-small ${mode === "bank" ? "" : "btn-quiet"}`}
             onClick={() => setMode("bank")}
           >
-            My bank (QR)
+            {t.myBank}
           </button>
           <button
             type="button"
@@ -102,47 +104,41 @@ export function ClaimForm({
             className={`btn btn-small ${mode === "wallet" ? "" : "btn-quiet"}`}
             onClick={() => setMode("wallet")}
           >
-            Stellar wallet
+            {t.wallet}
           </button>
         </div>
       ) : (
-        <h3>Stellar wallet</h3>
+        <h3>{t.wallet}</h3>
       )}
-      {current ? (
-        <p className="small muted">You can still change your details until the payout is sent.</p>
-      ) : null}
+      {current ? <p className="small muted">{t.canChange}</p> : null}
 
       {mode === "bank" ? (
         <div className="stack" style={{ "--gap": "12px" } as React.CSSProperties}>
-          <p className="small muted">
-            Open your bank app, find &ldquo;Receive&rdquo; or &ldquo;My QR&rdquo;, and upload a
-            screenshot of it. Works with VietQR, Pix, QR Ph and the other local QR systems Gaian
-            supports.
-          </p>
+          <p className="small muted">{t.bankHelp}</p>
           <input
             ref={fileRef}
             type="file"
             accept="image/*"
-            aria-label="Upload your bank's receive QR"
+            aria-label={t.upload}
             onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
+              const file = e.target.files?.[0];
+              if (!file) return;
               try {
-                await check(await decodeImage(f));
+                await check(await decodeImage(file, t));
               } catch (x) {
                 setErr(x instanceof Error ? x.message : String(x));
               }
             }}
           />
           <details>
-            <summary className="small">Paste the QR text instead</summary>
+            <summary className="small">{t.paste}</summary>
             <div className="row" style={{ marginTop: 8 }}>
               <input
                 className="mono"
                 value={qr}
                 onChange={(e) => setQr(e.target.value)}
                 placeholder="000201…"
-                aria-label="QR text"
+                aria-label={t.qrText}
               />
               <button
                 type="button"
@@ -150,7 +146,7 @@ export function ClaimForm({
                 disabled={busy || qr.length < 20}
                 onClick={() => check(qr)}
               >
-                Check
+                {t.check}
               </button>
             </div>
             <button
@@ -159,28 +155,28 @@ export function ClaimForm({
               style={{ marginTop: 8 }}
               onClick={() => check(SANDBOX_VIETQR)}
             >
-              Testing? Use Gaian&apos;s sandbox VietQR
+              {t.sandbox}
             </button>
           </details>
-          {busy && !preview ? <p className="small muted">Reading the QR with Gaian…</p> : null}
+          {busy && !preview ? <p className="small muted">{t.reading}</p> : null}
           {preview ? (
             <div
               className="card card-pad stack"
               style={{ "--gap": "10px", background: "var(--paper)" } as React.CSSProperties}
             >
-              <p className="small muted">This QR pays:</p>
+              <p className="small muted">{t.pays}</p>
               <p style={{ fontSize: 20, fontWeight: 600 }}>{preview.holder}</p>
               <p>
                 {preview.bankName} {preview.accountHint} · {preview.provider}, {preview.country}
               </p>
-              <p className="small muted">Only confirm if this is your own account.</p>
+              <p className="small muted">{t.onlyOwn}</p>
               <button
                 type="button"
                 className="btn"
                 disabled={busy}
                 onClick={() => act(`/api/claim/${token}/confirm`, { qr })}
               >
-                Yes, pay this account
+                {t.payThis}
               </button>
             </div>
           ) : null}
@@ -188,11 +184,10 @@ export function ClaimForm({
       ) : (
         <div className="stack" style={{ "--gap": "12px" } as React.CSSProperties}>
           <p className="small muted">
-            {bankEnabled ? "For countries Gaian doesn't pay into yet. " : ""}The USDC is held for
-            you on Stellar; claim it from any wallet (add a USDC trustline first) before the
-            deadline.
+            {bankEnabled ? `${t.walletNoBank} ` : ""}
+            {t.walletHelp}
           </p>
-          <label htmlFor="wallet">Your Stellar address</label>
+          <label htmlFor="wallet">{t.address}</label>
           <input
             id="wallet"
             className="mono"
@@ -206,12 +201,10 @@ export function ClaimForm({
             disabled={busy || wallet.length !== 56 || !wallet.startsWith("G")}
             onClick={() => act(`/api/claim/${token}/wallet`, { address: wallet })}
           >
-            {busy ? "Saving…" : "Use this wallet"}
+            {busy ? t.saving : t.useWallet}
           </button>
           {wallet && (wallet.length !== 56 || !wallet.startsWith("G")) ? (
-            <p className="field-help">
-              A Stellar address starts with G and has 56 characters; this one has {wallet.length}.
-            </p>
+            <p className="field-help">{f(t.addressHelp, { n: wallet.length })}</p>
           ) : null}
         </div>
       )}

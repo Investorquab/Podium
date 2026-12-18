@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/ActionButton";
 import { RunBadge } from "@/components/Status";
+import { f } from "@/i18n";
+import { getI18n } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth";
 import { accountUrl, short, time, usd } from "@/lib/format";
 import { gaian } from "@/lib/gaian";
@@ -17,13 +19,14 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
   const org = await getOrg(id);
   if (!org) notFound();
   const admin = await isAdmin(org.id);
+  const { lang, t } = await getI18n();
+  const o = t.org;
   if (!admin && !org.is_demo) {
     return (
       <div className="wrap page-head" style={{ maxWidth: 560 }}>
         <h1>{org.name}</h1>
         <p className="muted" style={{ marginTop: 12 }}>
-          This page is for the organisation&apos;s admin. Open it with your admin link. Approvers
-          and recipients use the links they were sent.
+          {o.adminOnly}
         </p>
       </div>
     );
@@ -46,20 +49,20 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
     <div className="wrap">
       <div className="page-head spread">
         <div className="stack" style={{ "--gap": "6px" } as React.CSSProperties}>
-          <p className="small muted">Organisation</p>
+          <p className="small muted">{o.label}</p>
           <h1>{org.name}</h1>
         </div>
         <div className="row">
           <Link className="btn btn-quiet" href={`/o/${org.id}/ledger`}>
-            Ledger
+            {o.ledger}
           </Link>
           {admin ? (
             <Link className="btn" href={`/o/${org.id}/runs/new`}>
-              New payout run
+              {o.newRun}
             </Link>
           ) : (
             <Link className="btn" href="/demo" prefetch={false}>
-              Open the demo run
+              {t.home.openDemo}
             </Link>
           )}
         </div>
@@ -67,11 +70,11 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
       <div className="grid-2">
         <section className="card" aria-labelledby="runs-title">
           <div className="sheet-head">
-            <h2 id="runs-title">Payout runs</h2>
+            <h2 id="runs-title">{o.runs}</h2>
           </div>
           {runs.length === 0 ? (
             <p className="muted" style={{ padding: "0 24px 24px" }}>
-              No runs yet. A run is a list of people and amounts that your signers approve together.
+              {o.noRuns}
             </p>
           ) : (
             <ul className="lines">
@@ -83,11 +86,15 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
                       {r.title}
                     </Link>
                     <div className="sub">
-                      {weights[i]} signed, {org.threshold} needed · {time(r.created_at)}
+                      {f(o.runSub, {
+                        signed: weights[i] ?? 0,
+                        needed: org.threshold,
+                        time: time(r.created_at, lang),
+                      })}
                     </div>
                   </div>
                   <span className="amt">{usd(r.total)} USDC</span>
-                  <RunBadge status={r.status} sent={r.sent} lines={r.lines} />
+                  <RunBadge status={r.status} sent={r.sent} lines={r.lines} t={t.status} />
                 </li>
               ))}
             </ul>
@@ -95,7 +102,7 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
         </section>
         <aside className="stack">
           <div className="card card-pad stack" style={{ "--gap": "12px" } as React.CSSProperties}>
-            <h3>Treasury</h3>
+            <h3>{o.treasury}</h3>
             <p style={{ fontSize: 28, fontWeight: 600 }} className="mono">
               {usd(chain.usdc)} <span style={{ fontSize: 15 }}>USDC</span>
             </p>
@@ -103,10 +110,12 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
               <a href={accountUrl(org.treasury)} className="mono">
                 {short(org.treasury, 6)}
               </a>{" "}
-              · {org.threshold} of {signers.reduce((a, s) => a + s.weight, 0)} to pay ·{" "}
-              {chain.masterWeight === 0
-                ? "the account's own key is switched off"
-                : "the account's own key is still on"}
+              ·{" "}
+              {f(o.rule, {
+                threshold: org.threshold,
+                total: signers.reduce((a, s) => a + s.weight, 0),
+              })}{" "}
+              · {chain.masterWeight === 0 ? o.keyOff : o.keyOn}
             </p>
             <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
               {signers.map((s) => (
@@ -114,38 +123,27 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
                   {s.role}
                   {s.name ? ` (${s.name})` : ""}:{" "}
                   <span className="mono">{short(s.public_key)}</span>
-                  {s.weight > 1 ? ` · weight ${s.weight}` : ""}
+                  {s.weight > 1 ? ` · ${f(o.weight, { n: s.weight })}` : ""}
                 </li>
               ))}
             </ul>
-            <p className="small muted">
-              Top up by sending USDC to the treasury address from any wallet.
-            </p>
+            <p className="small muted">{o.topUp}</p>
           </div>
           <div className="card card-pad stack" style={{ "--gap": "12px" } as React.CSSProperties}>
-            <h3>Bank payouts (Gaian)</h3>
+            <h3>{o.gaianTitle}</h3>
             {!gaianReady ? (
-              <p className="small muted">
-                This Podium server has no Gaian key, so recipients can only claim with a Stellar
-                wallet.
-              </p>
+              <p className="small muted">{o.gaianNoKey}</p>
             ) : org.gaian_user_id ? (
-              <p className="small">
-                Connected. Gaian checks the organisation as the payer; recipients only give a bank
-                QR.
-              </p>
+              <p className="small">{o.gaianConnected}</p>
             ) : !admin ? (
-              <p className="small muted">Not connected.</p>
+              <p className="small muted">{o.gaianNotConnected}</p>
             ) : (
               <>
-                <p className="small muted">
-                  Gaian verifies the paying organisation once (KYC). In the sandbox this uses test
-                  data and is approved in seconds.
-                </p>
+                <p className="small muted">{o.gaianExplain}</p>
                 <ActionButton
                   url={`/api/orgs/${org.id}/gaian`}
-                  label="Connect Gaian sandbox"
-                  busyLabel="Verifying with test data…"
+                  label={o.connect}
+                  busyLabel={o.connecting}
                 />
               </>
             )}

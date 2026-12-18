@@ -3,6 +3,8 @@
 import { isAmount, splitAmount, sumAmounts } from "@podium/core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { f } from "@/i18n";
+import { useI18n } from "@/i18n/client";
 import { post } from "@/lib/client";
 
 interface L {
@@ -17,6 +19,7 @@ const blank = (): L => ({ id: nextId++, name: "", team: "", amount: "" });
 
 export function RunEditor({ orgId, balance }: { orgId: string; balance: string }) {
   const router = useRouter();
+  const t = useI18n().t.runEditor;
   const [title, setTitle] = useState("");
   const [lines, setLines] = useState<L[]>(() => [blank()]);
   const [team, setTeam] = useState({ name: "", amount: "", members: "", shares: "" });
@@ -37,14 +40,14 @@ export function RunEditor({ orgId, balance }: { orgId: string; balance: string }
       .map((m) => m.trim())
       .filter(Boolean);
     if (!team.name.trim() || !isAmount(team.amount) || members.length < 2) {
-      setErr("A team prize needs a team name, an amount and at least two members");
+      setErr(t.errTeam);
       return;
     }
     const shares = team.shares.trim()
       ? team.shares.split(/[,\s/]+/).map(Number)
       : members.map(() => 1);
     if (shares.length !== members.length || shares.some((s) => !Number.isInteger(s) || s <= 0)) {
-      setErr("Give one whole-number share per member, e.g. 50, 30, 20");
+      setErr(t.errShares);
       return;
     }
     const parts = splitAmount(team.amount, shares);
@@ -86,51 +89,51 @@ export function RunEditor({ orgId, balance }: { orgId: string; balance: string }
     <div className="stack" style={{ "--gap": "20px" } as React.CSSProperties}>
       <div className="card card-pad stack">
         <div>
-          <label htmlFor="title">What is this run for?</label>
+          <label htmlFor="title">{t.title}</label>
           <input
             id="title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Hackathon prizes: 1st to 3rd"
+            placeholder={t.titlePlaceholder}
             maxLength={80}
           />
         </div>
         <div className="stack" style={{ "--gap": "8px" } as React.CSSProperties}>
           <div className="edit-row edit-head small muted" aria-hidden="true">
-            <span>Person</span>
-            <span>Team (optional)</span>
-            <span>USDC</span>
+            <span>{t.person}</span>
+            <span>{t.teamOptional}</span>
+            <span>{t.usdc}</span>
             <span />
           </div>
           {lines.map((l, i) => (
             <div key={l.id} className="edit-row">
               <input
-                aria-label="Name"
+                aria-label={t.name}
                 className="edit-name"
                 value={l.name}
                 onChange={(e) => set(i, { name: e.target.value })}
-                placeholder="Full name"
+                placeholder={t.namePlaceholder}
               />
               <input
-                aria-label="Team"
+                aria-label={t.team}
                 value={l.team}
                 onChange={(e) => set(i, { team: e.target.value })}
-                placeholder="Team (optional)"
+                placeholder={t.teamOptional}
               />
               <input
-                aria-label="Amount in USDC"
+                aria-label={t.amount}
                 className="mono"
                 value={l.amount}
                 onChange={(e) => set(i, { amount: e.target.value.trim() })}
                 inputMode="decimal"
-                placeholder="USDC"
+                placeholder={t.usdc}
               />
               <button
                 type="button"
                 className="link-btn small edit-remove"
                 onClick={() => setLines(lines.length > 1 ? lines.filter((_, j) => j !== i) : lines)}
               >
-                Remove
+                {t.remove}
               </button>
             </div>
           ))}
@@ -140,27 +143,27 @@ export function RunEditor({ orgId, balance }: { orgId: string; balance: string }
             style={{ alignSelf: "start" }}
             onClick={() => setLines([...lines, blank()])}
           >
-            Add a person
+            {t.addPerson}
           </button>
         </div>
         <div className="total" style={{ padding: "14px 0 0" }}>
-          <span>Total to approve</span>
+          <span>{t.total}</span>
           <span className="mono">{total} USDC</span>
         </div>
       </div>
 
       <details className="card card-pad">
-        <summary style={{ fontWeight: 600, cursor: "pointer" }}>Split a team prize</summary>
+        <summary style={{ fontWeight: 600, cursor: "pointer" }}>{t.split}</summary>
         <div className="stack" style={{ marginTop: 16 }}>
           <div className="row" style={{ flexWrap: "nowrap" }}>
             <input
-              aria-label="Team name"
+              aria-label={t.teamName}
               value={team.name}
               onChange={(e) => setTeam({ ...team, name: e.target.value })}
-              placeholder="Team name"
+              placeholder={t.teamName}
             />
             <input
-              aria-label="Team prize in USDC"
+              aria-label={t.teamPrize}
               className="mono"
               value={team.amount}
               onChange={(e) => setTeam({ ...team, amount: e.target.value.trim() })}
@@ -169,24 +172,22 @@ export function RunEditor({ orgId, balance }: { orgId: string; balance: string }
             />
           </div>
           <textarea
-            aria-label="Members"
+            aria-label={t.members}
             rows={3}
             value={team.members}
             onChange={(e) => setTeam({ ...team, members: e.target.value })}
-            placeholder="Members, one per line or comma separated"
+            placeholder={t.membersPlaceholder}
           />
           <input
-            aria-label="Shares"
+            aria-label={t.shares}
             value={team.shares}
             onChange={(e) => setTeam({ ...team, shares: e.target.value })}
-            placeholder="Shares, e.g. 50, 30, 20 (empty for equal)"
+            placeholder={t.sharesPlaceholder}
           />
-          <p className="field-help">
-            Each member gets their own line and their own claim link, paid in their own country.
-          </p>
+          <p className="field-help">{t.teamHelp}</p>
           <div>
             <button type="button" className="btn btn-quiet" onClick={addTeam}>
-              Add the team&apos;s lines
+              {t.addTeam}
             </button>
           </div>
         </div>
@@ -194,38 +195,31 @@ export function RunEditor({ orgId, balance }: { orgId: string; balance: string }
 
       <div className="card card-pad row">
         <div style={{ maxWidth: 240 }}>
-          <label htmlFor="hours">Signers must approve within</label>
+          <label htmlFor="hours">{t.approveWithin}</label>
           <select id="hours" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
             {[24, 72, 168].map((h) => (
               <option key={h} value={h}>
-                {h === 168 ? "7 days" : `${h / 24} day${h > 24 ? "s" : ""}`}
+                {h === 24 ? t.day1 : f(t.days, { n: h / 24 })}
               </option>
             ))}
           </select>
         </div>
         <div style={{ maxWidth: 240 }}>
-          <label htmlFor="days">Recipients can claim for</label>
+          <label htmlFor="days">{t.claimFor}</label>
           <select id="days" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {[7, 30, 90].map((d) => (
               <option key={d} value={d}>
-                {d} days
+                {f(t.days, { n: d })}
               </option>
             ))}
           </select>
         </div>
       </div>
       {valid.length && Number(total) > Number(balance) ? (
-        <p className="notice">
-          The treasury holds {balance} USDC and this run needs {total}. Signers can still approve,
-          but the network will refuse the funding until the treasury is topped up.
-        </p>
+        <p className="notice">{f(t.overBalance, { balance, total })}</p>
       ) : null}
       {!busy && (title.trim().length < 2 || !valid.length) ? (
-        <p className="field-help">
-          {title.trim().length < 2
-            ? "Give the run a title."
-            : "Add at least one person with a name and an amount."}
-        </p>
+        <p className="field-help">{title.trim().length < 2 ? t.needTitle : t.needPerson}</p>
       ) : null}
       {err ? (
         <p className="error" role="alert">
@@ -239,7 +233,7 @@ export function RunEditor({ orgId, balance }: { orgId: string; balance: string }
           disabled={busy || !valid.length || title.trim().length < 2}
           onClick={submit}
         >
-          {busy ? "Opening the payout account…" : "Create run and ask for signatures"}
+          {busy ? t.opening : t.create}
         </button>
       </div>
     </div>
