@@ -9,7 +9,7 @@ import { CopyLinks } from "@/components/CopyLinks";
 import { RunSheet } from "@/components/RunSheet";
 import { SignPanel } from "@/components/SignPanel";
 import { RunBadge, SENT } from "@/components/Status";
-import { f } from "@/i18n";
+import { f, type Lang, localeOf } from "@/i18n";
 import { getI18n } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth";
 import { demoJudgeClaim } from "@/lib/demo";
@@ -23,7 +23,9 @@ import {
   getOrg,
   getRun,
   getSigners,
+  type Line,
 } from "@/lib/podium";
+import { percent, rateNumber, rateReceipt } from "@/lib/rates";
 import { net } from "@/lib/stellar";
 
 export const dynamic = "force-dynamic";
@@ -200,7 +202,14 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
             <p className="small muted" style={{ marginTop: 12 }}>
               {r.payoutNote}
             </p>
-            <PaymentLinks lines={lines} title={r.payouts} order={r.gaianOrder} />
+            <PaymentLinks
+              lines={lines}
+              title={r.payouts}
+              order={r.gaianOrder}
+              rate={r.rate}
+              vsMarket={r.vsMarket}
+              lang={lang}
+            />
           </div>
           {admin ? (
             <div className="card card-pad stack" style={{ "--gap": "14px" } as React.CSSProperties}>
@@ -252,11 +261,18 @@ function PaymentLinks({
   lines,
   title,
   order,
+  rate,
+  vsMarket,
+  lang,
 }: {
-  lines: { name: string; stellar_tx: string | null; gaian_order_id: string | null }[];
+  lines: Line[];
   title: string;
   order: string;
+  rate: string;
+  vsMarket: string;
+  lang: Lang;
 }) {
+  const locale = localeOf(lang);
   const paid = lines.filter((l) => l.stellar_tx);
   if (!paid.length) return null;
   return (
@@ -273,9 +289,35 @@ function PaymentLinks({
             {l.gaian_order_id ? (
               <span className="muted"> · {f(order, { id: l.gaian_order_id })}</span>
             ) : null}
+            <RateNote line={l} rate={rate} vsMarket={vsMarket} locale={locale} />
           </li>
         ))}
       </ul>
     </>
+  );
+}
+
+/** The rate receipt in one line: Gaian's rate, and the difference from Reflector's when it has one. */
+function RateNote({
+  line,
+  rate,
+  vsMarket,
+  locale,
+}: {
+  line: Line;
+  rate: string;
+  vsMarket: string;
+  locale: string;
+}) {
+  const r = line.gaian_order_id ? rateReceipt(line) : null;
+  if (!r) return null;
+  return (
+    <span className="muted">
+      {" · "}
+      {f(rate, { rate: rateNumber(r.gaian, locale), currency: r.currency })}
+      {r.difference !== null && r.market !== null
+        ? `, ${f(vsMarket, { pct: percent(r.difference, locale), market: rateNumber(r.market, locale) })}`
+        : ""}
+    </span>
   );
 }

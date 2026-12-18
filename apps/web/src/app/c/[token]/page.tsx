@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { ClaimForm } from "@/components/ClaimForm";
 import { LineBadge } from "@/components/Status";
-import { type Dict, f, type Lang, lineName, rich } from "@/i18n";
+import { type Dict, f, type Lang, lineName, localeOf, rich } from "@/i18n";
 import { getI18n } from "@/i18n/server";
 import { countryName, fiat, short, time, txUrl, usd } from "@/lib/format";
-import { bankReady, getClaim } from "@/lib/podium";
+import { bankReady, getClaim, type Line } from "@/lib/podium";
+import { percent, rateNumber, rateReceipt } from "@/lib/rates";
 import { net } from "@/lib/stellar";
 
 export const dynamic = "force-dynamic";
@@ -84,6 +85,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
                 <dd className="mono">{fiat(line.fiat_amount, line.fiat_currency, lang)}</dd>
               </>
             ) : null}
+            <RateRows line={line} c={c} lang={lang} />
           </dl>
         ) : null}
         {line.wallet ? (
@@ -172,4 +174,37 @@ function StatusText({
   };
   if (runStatus === "expired") return <p className="error">{s.expired}</p>;
   return <p className="muted">{map[status]}</p>;
+}
+
+/** The rate receipt: what Gaian paid per USDC, next to Reflector's market rate when it has one. */
+function RateRows({ line, c, lang }: { line: Line; c: Dict["claim"]; lang: Lang }) {
+  const r = rateReceipt(line);
+  if (!r) return null;
+  const locale = localeOf(lang);
+  return (
+    <>
+      <dt>{c.rate}</dt>
+      <dd className="small">
+        {f(c.rateValue, { rate: rateNumber(r.gaian, locale), currency: r.currency })}
+      </dd>
+      {r.market !== null && r.difference !== null && r.marketAt ? (
+        <>
+          <dt>{c.market}</dt>
+          <dd className="small">
+            {f(c.marketValue, {
+              rate: rateNumber(r.market, locale),
+              currency: r.currency,
+              time: time(r.marketAt, lang),
+            })}
+          </dd>
+          <dt>{c.difference}</dt>
+          <dd className="small">{f(c.differenceValue, { pct: percent(r.difference, locale) })}</dd>
+        </>
+      ) : (
+        <dd className="small muted" style={{ gridColumn: "1 / -1" }}>
+          {f(c.marketNone, { currency: r.currency })}
+        </dd>
+      )}
+    </>
+  );
 }

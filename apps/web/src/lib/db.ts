@@ -94,6 +94,9 @@ export const MIGRATIONS: string[] = [
   // The Stellar transaction a line is waiting on, recorded before it is
   // submitted, and when it stops being able to land.
   `alter table lines add column pending_until timestamptz`,
+  // Rate receipt: a market reference (Reflector) recorded when the bank payout is quoted.
+  `alter table lines add column ref_rate text;
+   alter table lines add column ref_at timestamptz`,
 ];
 
 async function migrate(db: Db) {

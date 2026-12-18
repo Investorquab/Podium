@@ -69,6 +69,14 @@ export const es: Dict = {
     amount: "Monto",
     wallet: "Billetera",
     stellarTx: "Transacción Stellar:",
+    rate: "Tipo de cambio",
+    rateValue: "1 USDC = {rate} {currency} (Gaian)",
+    market: "Tipo de cambio de mercado",
+    marketValue: "1 USD = {rate} {currency} (oráculo Reflector, {time})",
+    difference: "Diferencia",
+    differenceValue: "{pct}% respecto del tipo de cambio de mercado",
+    marketNone:
+      "Reflector no tiene precio para {currency}, así que este pago no tiene referencia de mercado.",
     howToCollect: "Cómo cobrarlo",
     collect1:
       "En tu billetera, añade el activo USDC (emisor {issuer}) si todavía no está. Stellar solo entrega USDC a una cuenta que lo tenga.",
@@ -178,6 +186,8 @@ export const es: Dict = {
       "La cuenta de pagos se abre solo para esta ronda. Los firmantes la fondean con el total aprobado en un único pago, Podium paga a cada persona desde ella y se fusiona al cerrar la ronda.",
     payouts: "Pagos",
     gaianOrder: "Orden de Gaian {id}",
+    rate: "1 USDC = {rate} {currency}",
+    vsMarket: "{pct}% respecto de Reflector ({market})",
     recipients: "Quienes cobran",
     recipientsBody:
       "Envía a cada persona su propio enlace. Añade el QR de su banco o una billetera Stellar; nunca necesita una cuenta.",

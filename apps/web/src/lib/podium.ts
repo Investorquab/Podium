@@ -30,6 +30,7 @@ import { Keypair, StrKey, type Transaction, TransactionBuilder } from "@stellar/
 import { z } from "zod";
 import { db } from "./db";
 import { gaian } from "./gaian";
+import { referenceRate } from "./reflector";
 import { decrypt, encrypt, hashToken, newId, newToken, sameHash } from "./secrets";
 import { serial } from "./serial";
 import { ensureOperator, net, readTreasury } from "./stellar";
@@ -100,6 +101,8 @@ export interface Line {
   fiat_amount: string | null;
   fiat_currency: string | null;
   settlement_amount: string | null;
+  ref_rate: string | null;
+  ref_at: string | null;
   gaian_order_id: string | null;
   gaian_status: string | null;
   stellar_tx: string | null;
@@ -845,6 +848,8 @@ async function payBank(line: Line, run: Run, org: Org, payout: Keypair) {
     // A QR with a fixed amount (e.g. a Pix charge) is paid exactly; others are fitted to the budget.
     qrAmount: line.fiat_amount ? Number(line.fiat_amount) : undefined,
   });
+  // The market reference for the rate receipt; missing or slow is fine, the payout goes on.
+  const reference = referenceRate(quote.fiatCurrency);
   const order = await g.placeOrder(quote.quoteId, { sandboxOutcome: demoOutcome(line) });
   const tx = checkOrderTransaction(order.encodedTransaction, {
     passphrase: net.passphrase,
@@ -863,6 +868,8 @@ async function payBank(line: Line, run: Run, org: Org, payout: Keypair) {
     fiat_currency: quote.fiatCurrency,
     settlement_amount: order.settlementAmount,
   });
+  const ref = await reference;
+  if (ref) await setLine(line.id, { ref_rate: String(ref.rate), ref_at: ref.at.toISOString() });
   const res = await sendTracked(line, tx);
   if (!res.ok) throw new Error(`Payment to Gaian refused by the network: ${res.message}`);
   await waitForSequence(net, payout.publicKey(), tx.sequence);

@@ -69,6 +69,14 @@ export const vi: Dict = {
     amount: "Số tiền",
     wallet: "Ví",
     stellarTx: "Giao dịch Stellar:",
+    rate: "Tỷ giá",
+    rateValue: "1 USDC = {rate} {currency} (Gaian)",
+    market: "Tỷ giá thị trường",
+    marketValue: "1 USD = {rate} {currency} (oracle Reflector, {time})",
+    difference: "Chênh lệch",
+    differenceValue: "{pct}% so với tỷ giá thị trường",
+    marketNone:
+      "Reflector không có giá {currency}, nên khoản chi trả này không có tỷ giá thị trường để so sánh.",
     howToCollect: "Cách nhận tiền",
     collect1:
       "Trong ví của bạn, thêm tài sản USDC (đơn vị phát hành {issuer}) nếu chưa có. Stellar chỉ chuyển USDC đến tài khoản đang giữ tài sản này.",
@@ -179,6 +187,8 @@ export const vi: Dict = {
       "Tài khoản chi trả chỉ được mở cho đợt này. Người ký nạp vào đó đúng tổng số tiền đã duyệt trong một lần, Podium trả cho từng người từ tài khoản đó, và tài khoản được gộp lại khi đợt chi trả đóng.",
     payouts: "Các khoản chi trả",
     gaianOrder: "Lệnh Gaian {id}",
+    rate: "1 USDC = {rate} {currency}",
+    vsMarket: "{pct}% so với Reflector ({market})",
     recipients: "Người nhận",
     recipientsBody:
       "Gửi cho mỗi người liên kết riêng của họ. Họ thêm mã QR ngân hàng hoặc ví Stellar; họ không bao giờ cần tạo tài khoản.",

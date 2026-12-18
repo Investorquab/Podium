@@ -66,6 +66,13 @@ export const en = {
     amount: "Amount",
     wallet: "Wallet",
     stellarTx: "Stellar transaction:",
+    rate: "Rate",
+    rateValue: "1 USDC = {rate} {currency} (Gaian)",
+    market: "Market rate",
+    marketValue: "1 USD = {rate} {currency} (Reflector oracle, {time})",
+    difference: "Difference",
+    differenceValue: "{pct}% against the market rate",
+    marketNone: "Reflector has no {currency} price, so this payout has no market reference.",
     howToCollect: "How to collect it",
     collect1:
       "In your wallet, add the USDC asset (issuer {issuer}) if it is not there yet. Stellar only delivers USDC to an account that holds it.",
@@ -175,6 +182,8 @@ export const en = {
       "The payout account is opened for this run only. The signers fund it with the approved total in one payment, Podium pays each person from it, and it is merged away when the run closes.",
     payouts: "Payouts",
     gaianOrder: "Gaian order {id}",
+    rate: "1 USDC = {rate} {currency}",
+    vsMarket: "{pct}% against Reflector ({market})",
     recipients: "Recipients",
     recipientsBody:
       "Send each person their own link. They add their bank QR or a Stellar wallet; they never need an account.",
